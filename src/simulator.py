@@ -19,12 +19,16 @@ class Combi():
         """
         Devuelve la siguiente posicion de la combi
         
-        1. Revisa la posicion actual
-        2. Entienda la direction +1 o -1
-        3. Si es la ultima posicion:
+        1. Si el indice actual es la ultima posicion en la ruta:
             direction *= -1
-        4. Calcula la siguiente posicion
-        5. Actualiza self.position y self.current_index
+        2. Calcula la siguiente posicion
+        3. Actualiza self.position y self.current_index
         """
 
+        if (self.current_index == len(self.route_linestring) - 1) or (self.current_index == 0 and self.direction == -1):
+            self.direction *= -1
         
+        next_index = self.current_index + self.direction
+        n_position = self.route_linestring[next_index]
+        self.position = n_position
+        self.current_index = next_index
