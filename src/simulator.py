@@ -15,11 +15,11 @@ class Combi():
         self.direction = 1
         self.current_index = route_linestring.index(position)
 
-    def next_position(self):
+    def advance(self):
         """
         Devuelve la siguiente posicion de la combi
         
-        1. Si el indice actual es la ultima posicion en la ruta:
+        1. Si el indice actual es la ultima posicion en la ruta o esta en la primera posicion y la direccion es negativa:
             direction *= -1
         2. Calcula la siguiente posicion
         3. Actualiza self.position y self.current_index
