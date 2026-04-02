@@ -24,10 +24,12 @@ class Combi():
         2. Calcula la siguiente posicion
         3. Actualiza self.position y self.current_index
         """
+        at_end = (self.current_index == len(self.route_linestring) -1)
+        at_start = (self.current_index == 0)
 
-        if (self.current_index == len(self.route_linestring) - 1) or (self.current_index == 0 and self.direction == -1):
+        if (at_end and self.direction == 1) or (at_start and self.direction == -1):
             self.direction *= -1
-        
+    
         next_index = self.current_index + self.direction
         n_position = self.route_linestring[next_index]
         self.position = n_position
