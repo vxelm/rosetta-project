@@ -59,8 +59,10 @@ class Combi():
 
 
     def inject_route_deviation(self) -> None:
-        offset = random.uniform(-0.004504, 0.004504)
-        raise NotImplementedError("Tu turno de implementar la lógica")
+        lat_offset = random.uniform(-0.004504, 0.004504)
+        long_offset = random.uniform(-0.004504, 0.004504)
+        new_position = (self.position[0] + lat_offset, self.position[1] + long_offset)
+        self.position = new_position
 
     def inject_chaos(self) -> None:
         raise NotImplementedError("Tu turno de implementar la lógica")
