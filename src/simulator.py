@@ -15,7 +15,7 @@ class Combi():
         self.direction = 1
         self.current_index = route_linestring.index(position)
 
-    def advance(self):
+    def advance(self) -> None:
         """
         Devuelve la siguiente posicion de la combi
         
@@ -65,4 +65,10 @@ class Combi():
         self.position = new_position
 
     def inject_chaos(self) -> None:
-        raise NotImplementedError("Tu turno de implementar la lógica")
+        chaos_p = random.random()
+        if chaos_p < 0.01:
+            self.inject_route_deviation()
+
+        passengers_p = random.random()
+        if passengers_p < 0.90:
+            self.inject_passenger_change()
