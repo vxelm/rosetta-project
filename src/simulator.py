@@ -34,3 +34,33 @@ class Combi():
         n_position = self.route_linestring[next_index]
         self.position = n_position
         self.current_index = next_index
+
+
+    def inject_passenger_change(self) -> None:
+        """
+        Simula un cambio aleatorio en el número de pasajeros de la unidad.
+
+        Restricciones de negocio:
+        - El total nunca puede ser menor a 0 (no pueden bajar más de los que hay).
+        - El total nunca puede superar 19 (capacidad máxima de la unidad).
+
+        Lógica esperada:
+        1. Generar un delta aleatorio (positivo = suben pasajeros, negativo = bajan).
+        2. Calcular el nuevo total: self.passengers + delta.
+        3. Aplicar las restricciones de negocio antes de actualizar self.passengers.
+        4. Actualizar self.passengers con el valor válido.
+
+        # PISTA: Considera usar la función built-in max() y min() para clampear el valor
+        #        sin necesidad de múltiples if/else.
+        """
+        current_passengers = self.passengers
+        delta = random.randint(-19, 19)
+        self.passengers = max(0, min(19, current_passengers + delta))            
+
+
+    def inject_route_deviation(self) -> None:
+        offset = random.uniform(-0.004504, 0.004504)
+        raise NotImplementedError("Tu turno de implementar la lógica")
+
+    def inject_chaos(self) -> None:
+        raise NotImplementedError("Tu turno de implementar la lógica")
