@@ -1,5 +1,6 @@
-CLAUDE.md
-docs/
 .vscode/
 .env
-docker-compose.yml
+db/
+docs/
+sync_docs.py
+CLAUDE.md
