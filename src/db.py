@@ -1,0 +1,29 @@
+import os
+from dotenv import load_dotenv
+from sqlmodel import create_engine, Session
+from typing import Generator
+from sqlalchemy import Engine
+
+load_dotenv()
+
+def credentials_validation() -> None:
+    required = ["POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"]
+    missing = [var for var in required if var not in os.environ]
+    if missing:
+        raise RuntimeError(f"Variable de entorno faltante: {missing}")
+
+def get_engine() -> Engine:
+    credentials_validation()
+    user = os.environ["POSTGRES_USER"]
+    passwd = os.environ["POSTGRES_PASSWORD"]
+    db = os.environ["POSTGRES_DB"]
+
+    url_db = f"postgresql+psycopg2://{user}:{passwd}@localhost:5432/{db}"
+    return create_engine(url=url_db)
+
+engine = get_engine()
+
+def get_session() -> Generator[Session, None, None]:
+    engine = get_engine()
+    with Session(engine) as session:
+        yield session
