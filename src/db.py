@@ -24,6 +24,5 @@ def get_engine() -> Engine:
 engine = get_engine()
 
 def get_session() -> Generator[Session, None, None]:
-    engine = get_engine()
     with Session(engine) as session:
         yield session
