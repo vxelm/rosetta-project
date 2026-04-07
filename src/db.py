@@ -1,5 +1,7 @@
 import os
 from dotenv import load_dotenv
+
+from contextlib import contextmanager
 from sqlmodel import create_engine, Session
 from typing import Generator
 from sqlalchemy import Engine
@@ -23,6 +25,7 @@ def get_engine() -> Engine:
 
 engine = get_engine()
 
+@contextmanager
 def get_session() -> Generator[Session, None, None]:
     with Session(engine) as session:
         yield session
