@@ -1,6 +1,9 @@
 import random
+from db import get_session
+from shapely import Point, to_wkt
+from models.schemas import Telemetry
 
-class Combi():
+class Combi:
     def __init__(self, 
                  id_combi: int, 
                  position: tuple[float, float], 
@@ -72,3 +75,15 @@ class Combi():
         passengers_p = random.random()
         if passengers_p < 0.90:
             self.inject_passenger_change()
+
+    def emit(self) -> None:
+        lat = self.position[0]
+        lng = self.position[1]
+        with get_session() as session:
+            telemetry = Telemetry(
+                id_combi=self.id_combi,
+                location=to_wkt(Point(lng, lat)),
+                passengers=self.passengers                
+            )
+            session.add(telemetry)
+            session.commit()
