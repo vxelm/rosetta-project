@@ -1,5 +1,7 @@
 .vscode/
 .env
+.venv/
+*.env
 
 db/
 sync_docs.py
