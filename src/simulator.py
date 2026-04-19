@@ -1,5 +1,5 @@
 import random
-from db import get_session
+from src.db import get_session
 from shapely import Point, to_wkt
 from models.schemas import Telemetry
 
