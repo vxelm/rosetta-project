@@ -22,7 +22,7 @@ NUM_COMBIS = 10
 
 def buffer_generator(waypoints: list[tuple[float, float]]) -> str:
     line = LineString(waypoints)
-    polygon = line.buffer(0.004504) # ~500 metros de margen
+    polygon = line.buffer(0.0001) # ~11 metros de margen
     return polygon.wkt
 
 def insert_route(wkt_polygon: str) -> None:
