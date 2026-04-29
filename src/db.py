@@ -24,7 +24,7 @@ def get_engine() -> Engine:
     return create_engine(url=url_db)
 
 engine = get_engine()
-
+    
 @contextmanager
 def get_session() -> Generator[Session, None, None]:
     with Session(engine) as session:

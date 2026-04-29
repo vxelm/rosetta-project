@@ -31,3 +31,9 @@ class Route(SQLModel, table=True):
     polygon: Any = Field(
         sa_column=Column(Geometry('POLYGON', srid=4326))
     )
+
+class Deviations(SQLModel, table=True):
+    id: int = Field(..., description="Id de la desviacion", primary_key=True)
+    id_combi: int = Field(..., description="Unidad de transporte publico", foreign_key="combi.id")
+    id_route: int = Field(..., description="Id de la ruta a seguir de esa combi", foreign_key="route.id_route")
+    fecha: date = Field(default_factory=date.today)
