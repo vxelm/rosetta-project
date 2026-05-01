@@ -34,6 +34,7 @@ def get_icon_url(path: str) -> str:
         encoded = base64.b64encode(f.read()).decode("utf-8")
     return f"data:image/png;base64,{encoded}"
 
+ICON_URL = get_icon_url("src/assets/icon_combi.png")
 
 def get_latest_locations() -> list:
     with get_session() as session:
@@ -41,7 +42,7 @@ def get_latest_locations() -> list:
         return result.fetchall()
 
 
-@st.fragment(run_every=5)
+@st.fragment(run_every=2)
 def render_map():
     locations = get_latest_locations()
     if not locations:
@@ -49,7 +50,6 @@ def render_map():
         return
 
     df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat"])
-    ICON_URL = get_icon_url("src/assets/icon_combi.png")
     df["icon_data"] = [{"url": ICON_URL, "width": 72, "height": 72, "anchorY": 72, "mask": True}] * len(df)
     df["color"] = df["id_combi"].apply(lambda x: COLORS[x % len(COLORS)])
 
@@ -63,7 +63,6 @@ def render_map():
 
     st.pydeck_chart(pdk.Deck(
         map_style="road",
-
         layers=[
             pdk.Layer(
                 "IconLayer",
@@ -76,6 +75,7 @@ def render_map():
                 pickable=True
             )
         ],
+        tooltip={"text": "Combi ID: {id_combi}"},
         initial_view_state=st.session_state.view_state
     ))
 
