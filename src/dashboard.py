@@ -1,4 +1,5 @@
 import pandas as pd
+import pydeck as pdk
 import streamlit as st
 from sqlalchemy import text
 from src.db import get_session
@@ -27,7 +28,23 @@ def main():
         return
     
     df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat"])
-    st.map(df, latitude=df["lat"], longitude=df["lon"])
+    st.pydeck_chart(pdk.Deck(
+        layers=[
+            pdk.Layer(
+                "ScatterplotLayer",
+                data=df,
+                get_position=["lon", "lat"],
+                get_radius=30,
+                get_fill_color=[255, 0, 0],
+                pickable=True
+            )
+        ],
+        initial_view_state=pdk.ViewState(
+                latitude=df["lat"].mean(),
+                longitude=df["lon"].mean(),
+                zoom=10
+        )
+    ))
 
 if __name__ == "__main__":  
     main()
