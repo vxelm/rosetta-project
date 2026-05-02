@@ -2,7 +2,6 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 import base64
-import time
 from sqlalchemy import text
 from src.db import get_session
 
@@ -44,10 +43,15 @@ def get_latest_locations() -> list:
         return result.fetchall()
 
 @st.fragment(run_every=2)
+def render_metrics():
+    st.subheader("KPIs")
+
+
+@st.fragment(run_every=2)
 def render_map():
     locations = get_latest_locations()
     if not locations:
-        st.write("No data available.")
+        st.warning("No data available.")
         return
 
     df = pd.DataFrame(locations, 
@@ -64,11 +68,11 @@ def render_map():
         lambda x: COLORS[x % len(COLORS)])
 
     if st.session_state.view_state is None:
-            st.session_state.view_state = pdk.ViewState(
-                latitude=df["lat"].mean(),
-                longitude=df["lon"].mean(),
-                zoom=13
-            )
+        st.session_state.view_state = pdk.ViewState(
+            latitude=df["lat"].mean(),
+            longitude=df["lon"].mean(),
+            zoom=13
+        )
 
     st.pydeck_chart(pdk.Deck(
         map_style="road",
@@ -89,20 +93,19 @@ def render_map():
     ))
 
 def main():
+    st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
     st.title("Latest Combi Locations")
-    st.markdown("""
-        <style>
-        [data-testid="stAppViewContainer"] {
-            background-color: white;
-        }
-        </style>
-        """, 
-    unsafe_allow_html=True)
 
     if "view_state" not in st.session_state:
         st.session_state.view_state = None
 
-    render_map()
+    col_map, col_metrics = st.columns([3, 1])
+
+    with col_map:
+        render_map()
+
+    with col_metrics:
+        render_metrics()
 
 if __name__ == "__main__":  
     main()
