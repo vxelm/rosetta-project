@@ -105,7 +105,7 @@ def insert_workday(num_combis: int) -> None:
 
 def main() -> None:
     wkt_polygon = buffer_generator(WAYPOINTS)
-    insert_route(wkt_polygon)
+    #insert_route(wkt_polygon)
     #insert_combi(NUM_COMBIS)
     insert_workday(NUM_COMBIS)
 

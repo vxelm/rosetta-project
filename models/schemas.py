@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from sqlmodel import SQLModel, Field, Column
 from typing import Any
@@ -23,7 +23,7 @@ class Telemetry(SQLModel, table=True):
         sa_column=Column(Geometry('POINT', srid=4326))
     )
     passengers: int = Field(..., ge=0, le=19)
-    timestamp: datetime = Field(default_factory=datetime.now)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class Route(SQLModel, table=True):
