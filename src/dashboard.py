@@ -5,7 +5,7 @@ import base64
 from sqlalchemy import text
 from src.db import get_session
 
-STATEMENT = """
+LASTEST_LOCATION_STATEMENT = """
 SELECT id_combi, lon, lat
 FROM (
     SELECT id_combi, ST_X(location) AS lon, ST_Y(location) AS lat,
@@ -14,6 +14,30 @@ FROM (
 ) ranked
 WHERE rn = 1
 """
+
+TODAYS_DEVIATIONS_STATEMENT = """
+SELECT COUNT(*) 
+FROM deviations 
+WHERE fecha >= CURRENT_DATE;
+"""
+
+ACTIVE_COMBIS_STATEMENT = """
+SELECT COUNT(DISTINCT id_combi) AS active_combis
+FROM telemetry
+WHERE timestamp > NOW() - INTERVAL '5 minutes';
+"""
+
+DELTA_PASSENGERS_STATEMENT = """
+WITH prev_pass AS (
+    SELECT id_combi, passengers, GREATEST(
+    passengers - COALESCE(LAG(passengers) OVER (PARTITION BY id_combi ORDER BY timestamp), passengers), 0) AS delta_pass,
+    timestamp
+    FROM telemetry WHERE DATE(timestamp) = CURRENT_DATE
+    ORDER BY timestamp)
+SELECT SUM(delta_pass) FROM prev_pass;
+"""
+
+TARIFA = 14  # tarifa fija por pasajero
 
 COLORS = [
     [231, 76, 60],    # rojo
@@ -39,15 +63,24 @@ ICON_URL = get_icon_url("src/assets/icon_combi.png")
 
 def get_latest_locations() -> list:
     with get_session() as session:
-        result = session.execute(text(STATEMENT))
+        result = session.execute(text(LASTEST_LOCATION_STATEMENT))
         return result.fetchall()
 
-@st.fragment(run_every=2)
+@st.fragment(run_every=30)
 def render_metrics():
     st.subheader("KPIs")
+    with get_session() as session:
+        deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
+        active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
+        delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
 
 
-@st.fragment(run_every=2)
+    st.metric("Desviaciones de hoy: ", deviations_result)
+    st.metric("Combis activas (ultimos 5 min): ", active_combis_result)
+    st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
+
+
+@st.fragment(run_every=5)
 def render_map():
     locations = get_latest_locations()
     if not locations:
