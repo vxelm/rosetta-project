@@ -29,6 +29,7 @@ COLORS = [
     [88, 214, 141],   # verde claro
 ]
 
+@st.cache_data
 def get_icon_url(path: str) -> str:
     with open(path, "rb") as f:
         encoded = base64.b64encode(f.read()).decode("utf-8")
@@ -36,11 +37,11 @@ def get_icon_url(path: str) -> str:
 
 ICON_URL = get_icon_url("src/assets/icon_combi.png")
 
+
 def get_latest_locations() -> list:
     with get_session() as session:
         result = session.execute(text(STATEMENT))
         return result.fetchall()
-
 
 @st.fragment(run_every=2)
 def render_map():
@@ -49,17 +50,25 @@ def render_map():
         st.write("No data available.")
         return
 
-    df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat"])
-    df["icon_data"] = [{"url": ICON_URL, "width": 72, "height": 72, "anchorY": 72, "mask": True}] * len(df)
-    df["color"] = df["id_combi"].apply(lambda x: COLORS[x % len(COLORS)])
+    df = pd.DataFrame(locations, 
+                      columns=["id_combi", 
+                               "lon", 
+                               "lat"])
+    
+    df["icon_data"] = [
+        {"url": ICON_URL, 
+         "width": 72, "height": 72, 
+         "anchorY": 72, "mask": True}] * len(df)
+    
+    df["color"] = df["id_combi"].apply(
+        lambda x: COLORS[x % len(COLORS)])
 
-
-    if "view_state" not in st.session_state:
-        st.session_state.view_state = pdk.ViewState(
-            latitude=df["lat"].mean(),
-            longitude=df["lon"].mean(),
-            zoom=13
-        )
+    if st.session_state.view_state is None:
+            st.session_state.view_state = pdk.ViewState(
+                latitude=df["lat"].mean(),
+                longitude=df["lon"].mean(),
+                zoom=13
+            )
 
     st.pydeck_chart(pdk.Deck(
         map_style="road",
@@ -89,6 +98,9 @@ def main():
         </style>
         """, 
     unsafe_allow_html=True)
+
+    if "view_state" not in st.session_state:
+        st.session_state.view_state = None
 
     render_map()
 
