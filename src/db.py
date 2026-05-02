@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from sqlmodel import create_engine, Session
 from typing import Generator
 from sqlalchemy import Engine
+from sqlalchemy.engine import URL
 
 load_dotenv()
 
@@ -22,7 +23,15 @@ def get_engine() -> Engine:
     host = os.environ["POSTGRES_HOST"]
     port = os.environ["POSTGRES_PORT"]
 
-    url_db = f"postgresql+psycopg2://{user}:{passwd}@{host}:{port}/{db}"
+    url_db = URL.create(
+        drivername="postgresql+psycopg2",
+        username=user,
+        password=passwd,
+        host=host,
+        port=int(port),
+        database=db
+    )
+
     return create_engine(url=url_db)
 
 engine = get_engine()
