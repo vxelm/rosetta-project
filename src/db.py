@@ -9,7 +9,7 @@ from sqlalchemy import Engine
 load_dotenv()
 
 def credentials_validation() -> None:
-    required = ["POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"]
+    required = ["POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST", "POSTGRES_PORT"]
     missing = [var for var in required if var not in os.environ]
     if missing:
         raise RuntimeError(f"Variable de entorno faltante: {missing}")
@@ -19,8 +19,10 @@ def get_engine() -> Engine:
     user = os.environ["POSTGRES_USER"]
     passwd = os.environ["POSTGRES_PASSWORD"]
     db = os.environ["POSTGRES_DB"]
+    host = os.environ["POSTGRES_HOST"]
+    port = os.environ["POSTGRES_PORT"]
 
-    url_db = f"postgresql+psycopg2://{user}:{passwd}@localhost:5432/{db}"
+    url_db = f"postgresql+psycopg2://{user}:{passwd}@{host}:{port}/{db}"
     return create_engine(url=url_db)
 
 engine = get_engine()
