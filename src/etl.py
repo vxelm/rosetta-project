@@ -5,7 +5,9 @@ from models.schemas import Deviations
 
 query = """
 SELECT telemetry.id_combi, workday.id_route, telemetry.location FROM Telemetry
-JOIN Workday ON Telemetry.id_combi = Workday.id_combi
+JOIN Workday ON (
+    (Telemetry.id_combi = Workday.id_combi)
+    AND (DATE(Telemetry.timestamp) = Workday.fecha))
 JOIN Route on Workday.id_route = Route.id_route
 WHERE NOT ST_Within(Telemetry.location, Route.polygon)
 """
