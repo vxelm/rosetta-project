@@ -4,6 +4,7 @@ import streamlit as st
 import base64
 from sqlalchemy import text
 from src.db import get_session
+from src.styles import apply_styles
 
 LASTEST_LOCATION_STATEMENT = """
 SELECT id_combi, lon, lat
@@ -127,6 +128,7 @@ def render_map():
 
 def main():
     st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
+    apply_styles()
     st.title("Latest Combi Locations")
 
     if "view_state" not in st.session_state:
