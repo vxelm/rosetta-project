@@ -12,6 +12,13 @@ JOIN Route on Workday.id_route = Route.id_route
 WHERE NOT ST_Within(Telemetry.location, Route.polygon)
 """
 
+"""
+SELECT * 
+FROM telemetry
+LEFT JOIN deviations ON telemetry.id = deviations.id
+WHERE deviations.id IS NULL
+"""
+
 def get_location_outta_polygon() -> None:
     with get_session() as session:
         result = session.execute(text(query)).fetchall()

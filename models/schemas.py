@@ -40,3 +40,4 @@ class Deviations(SQLModel, table=True):
     location: Any = Field(
         sa_column=Column(Geometry('POINT', srid=4326))
     )
+    id_telemetry: UUID = Field(foreign_key="telemetry.id")
