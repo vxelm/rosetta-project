@@ -7,13 +7,13 @@ from geoalchemy2 import Geometry
 from uuid import UUID, uuid4
 
 class Combi(SQLModel, table=True):
-    id: int = Field(..., gt=0, primary_key=True)
+    id: int = Field(..., ge=0, primary_key=True)
 
 
 class WorkDay(SQLModel, table=True):
     id_combi: int = Field(..., description="Unidad de transpote publico", primary_key=True, foreign_key="combi.id")
     id_route: int = Field(..., description="Id de la ruta a seguir en el dia por esa combi", foreign_key="route.id_route")
-    fecha: date = Field(default_factory=date.today, primary_key=True)
+    fecha: date = Field(default_factory=lambda: datetime.now(timezone.utc).date(), primary_key=True)
 
 
 class Telemetry(SQLModel, table=True):
@@ -36,7 +36,7 @@ class Deviations(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, description="Id de la desviacion", primary_key=True)
     id_combi: int = Field(..., description="Unidad de transporte publico", foreign_key="combi.id")
     id_route: int = Field(..., description="Id de la ruta a seguir de esa combi", foreign_key="route.id_route")
-    fecha: date = Field(default_factory=date.today)
+    fecha: date = Field(default_factory=lambda: datetime.now(timezone.utc).date())
     location: Any = Field(
         sa_column=Column(Geometry('POINT', srid=4326))
     )

@@ -3,6 +3,7 @@ import random
 
 from sqlmodel import select
 from src.db import get_session
+from src.etl import get_location_outta_polygon
 
 from scripts.seed_db import WAYPOINTS
 from simulator import Combi
@@ -35,6 +36,7 @@ def orchestrador(combi_list: list[Combi]) -> None:
 def main() -> None:
     combis_db = select_combis()
     combis = spawn_combis(combis_db)
+    get_location_outta_polygon()
 
     while True:
         orchestrador(combis)
