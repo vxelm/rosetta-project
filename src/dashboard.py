@@ -74,7 +74,9 @@ def render_metrics():
         deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
         active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
         delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
-
+    
+    if delta_passengers_result is None:
+        delta_passengers_result = 0
 
     st.metric("Desviaciones de hoy: ", deviations_result)
     st.metric("Combis activas (ultimos 5 min): ", active_combis_result)
