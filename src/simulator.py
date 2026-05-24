@@ -15,7 +15,7 @@ class Combi:
         self.position = position
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
-        self.direction = 1
+        self.direction = random.choice([-1,1])
         self.current_index = route_linestring.index(position)
 
     def advance(self) -> None:

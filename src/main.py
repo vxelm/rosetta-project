@@ -17,7 +17,7 @@ def select_combis() -> list[CombiModel]:
 def spawn_combis(combis_db: list[CombiModel]) -> list[Combi]:
     combis = []
     for combi_db in combis_db:
-        spawn_idx = random.randint(0,9)
+        spawn_idx = random.randint(0, len(WAYPOINTS) - 1)
         combi = Combi(
             id_combi=combi_db.id,
             position=WAYPOINTS[spawn_idx],
