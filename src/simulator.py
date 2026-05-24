@@ -1,4 +1,5 @@
 import random
+import math
 from src.db import get_session
 from shapely import Point, to_wkt
 from models.schemas import Telemetry
@@ -17,6 +18,7 @@ class Combi:
         self.route_polygon = route_polygon
         self.direction = random.choice([-1,1])
         self.current_index = route_linestring.index(position)
+        self.heading = 0
 
     def advance(self) -> None:
         """
@@ -38,6 +40,12 @@ class Combi:
         self.position = n_position
         self.current_index = next_index
 
+        dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index - 1][0]
+        dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index - 1][1]
+
+        rads = math.atan2(dy, dx)
+        degress = math.degrees(rads) % 360 # math.degress devuelve -180 a 180
+        self.heading = degress
 
     def inject_passenger_change(self) -> None:
         """
@@ -83,7 +91,8 @@ class Combi:
             telemetry = Telemetry(
                 id_combi=self.id_combi,
                 location=to_wkt(Point(lng, lat)),
-                passengers=self.passengers                
+                passengers=self.passengers,
+                heading=self.heading                
             )
             session.add(telemetry)
             session.commit()
