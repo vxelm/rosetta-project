@@ -24,6 +24,7 @@ class Telemetry(SQLModel, table=True):
     )
     passengers: int = Field(..., ge=0, le=19)
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    heading: int = Field(..., ge=0, le=359, description="Compass sensor")
 
 
 class Route(SQLModel, table=True):
