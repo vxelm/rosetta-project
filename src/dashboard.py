@@ -7,9 +7,9 @@ from src.db import get_session
 from src.styles import apply_styles
 
 LASTEST_LOCATION_STATEMENT = """
-SELECT id_combi, lon, lat
+SELECT id_combi, lon, lat, heading
 FROM (
-    SELECT id_combi, ST_X(location) AS lon, ST_Y(location) AS lat,
+    SELECT id_combi, ST_X(location) AS lon, ST_Y(location) AS lat, heading,
            ROW_NUMBER() OVER (PARTITION BY id_combi ORDER BY timestamp DESC) AS rn
     FROM telemetry
 ) ranked
@@ -59,7 +59,7 @@ def get_icon_url(path: str) -> str:
         encoded = base64.b64encode(f.read()).decode("utf-8")
     return f"data:image/png;base64,{encoded}"
 
-ICON_URL = get_icon_url("src/assets/icon_combi.png")
+ICON_URL = get_icon_url("src/assets/icon_combi_back.png")
 
 
 def get_latest_locations() -> list:
@@ -93,12 +93,13 @@ def render_map():
     df = pd.DataFrame(locations, 
                       columns=["id_combi", 
                                "lon", 
-                               "lat"])
+                               "lat",
+                               "heading"])
     
     df["icon_data"] = [
         {"url": ICON_URL, 
          "width": 72, "height": 72, 
-         "anchorY": 72, "mask": True}] * len(df)
+         "anchorY": 72, "mask": False}] * len(df)
     
     df["color"] = df["id_combi"].apply(
         lambda x: COLORS[x % len(COLORS)])
@@ -117,6 +118,7 @@ def render_map():
                 "IconLayer",
                 data=df,
                 get_position=["lon", "lat"],
+                get_angle="heading",
                 get_icon="icon_data",
                 get_size=40,
                 get_color="color",

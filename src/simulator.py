@@ -40,8 +40,8 @@ class Combi:
         self.position = n_position
         self.current_index = next_index
 
-        dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index - 1][0]
-        dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index - 1][1]
+        dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index - self.direction][0]
+        dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index - self.direction][1]
 
         rads = math.atan2(dy, dx)
         degress = math.degrees(rads) % 360 # math.degress devuelve -180 a 180
