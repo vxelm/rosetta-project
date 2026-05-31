@@ -4,6 +4,7 @@ import streamlit as st
 import base64
 from sqlalchemy import text
 from src.db import get_session
+from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
 
 LASTEST_LOCATION_STATEMENT = """
@@ -96,10 +97,14 @@ def render_map():
                                "lat",
                                "heading"])
     
+    path_df = pd.DataFrame([{"path": 
+                             [[lng, lat] for lat, lng in WAYPOINTS]}])
+
+
     df["icon_data"] = [
         {"url": ICON_URL, 
          "width": 72, "height": 72, 
-         "anchorY": 72, "mask": False}] * len(df)
+         "anchorY": 36, "mask": False}] * len(df)
     
     df["color"] = df["id_combi"].apply(
         lambda x: COLORS[x % len(COLORS)])
@@ -114,6 +119,12 @@ def render_map():
     st.pydeck_chart(pdk.Deck(
         map_style="road",
         layers=[
+            pdk.Layer("PathLayer", 
+              data=path_df, 
+              get_path="path", 
+              get_width=3, 
+              get_color=[255, 0, 0]),
+              
             pdk.Layer(
                 "IconLayer",
                 data=df,
@@ -124,7 +135,8 @@ def render_map():
                 get_color="color",
                 size_scale=1,
                 pickable=True
-            )
+            ),
+            
         ],
         tooltip={"text": "Combi ID: {id_combi}"},
         initial_view_state=st.session_state.view_state
