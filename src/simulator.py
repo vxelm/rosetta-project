@@ -40,12 +40,13 @@ class Combi:
         self.position = n_position
         self.current_index = next_index
 
-        dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index + self.direction][0]
-        dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index + self.direction][1]
+        if self.current_index != len(self.route_linestring) - 1 and self.current_index != 0:
+            dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index + self.direction][0]
+            dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index + self.direction][1]
 
-        rads = math.atan2(dy, dx)
-        degress = math.degrees(rads) % 360 # math.degress devuelve -180 a 180
-        self.heading = degress
+            rads = math.atan2(dy, dx)
+            degress = math.degrees(rads) % 360 # math.degress devuelve -180 a 180
+            self.heading = degress
 
     def inject_passenger_change(self) -> None:
         """
