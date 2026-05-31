@@ -40,13 +40,19 @@ class Combi:
         self.position = n_position
         self.current_index = next_index
 
-        if self.current_index != len(self.route_linestring) - 1 and self.current_index != 0:
-            dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index + self.direction][0]
-            dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index + self.direction][1]
+        self._calculate_heading()
 
-            rads = math.atan2(dy, dx)
-            degress = math.degrees(rads) % 360 # math.degress devuelve -180 a 180
-            self.heading = degress
+    def _calculate_heading(self) -> None:
+        """Calcula el heading en grados (0-360) basado en el waypoint actual y el siguiente
+        en la dirección de movimiento. No recalcula en los extremos de la ruta para evitar
+        IndexError — conserva el último heading válido."""
+        at_extreme = self.current_index == 0 or self.current_index == len(self.route_linestring) - 1
+        if at_extreme:
+            return
+
+        dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index + self.direction][0]
+        dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index + self.direction][1]
+        self.heading = int(math.degrees(math.atan2(dy, dx)) % 360)
 
     def inject_passenger_change(self) -> None:
         """
