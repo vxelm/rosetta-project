@@ -41,18 +41,6 @@ SELECT SUM(delta_pass) FROM prev_pass;
 
 TARIFA = 14  # tarifa fija por pasajero
 
-COLORS = [
-    [231, 76, 60],    # rojo
-    [52, 152, 219],   # azul
-    [46, 204, 113],   # verde
-    [155, 89, 182],   # morado
-    [241, 196, 15],   # amarillo
-    [230, 126, 34],   # naranja
-    [26, 188, 156],   # turquesa
-    [52, 73, 94],     # gris oscuro
-    [236, 112, 99],   # salmón
-    [88, 214, 141],   # verde claro
-]
 
 @st.cache_data
 def get_icon_url(path: str) -> str:
@@ -106,9 +94,6 @@ def render_map():
          "width": 72, "height": 72, 
          "anchorY": 36, "mask": False}] * len(df)
     
-    df["color"] = df["id_combi"].apply(
-        lambda x: COLORS[x % len(COLORS)])
-
     if st.session_state.view_state is None:
         st.session_state.view_state = pdk.ViewState(
             latitude=df["lat"].mean(),
@@ -117,7 +102,7 @@ def render_map():
         )
 
     st.pydeck_chart(pdk.Deck(
-        map_style="road",
+        map_style="dark",
         layers=[
             pdk.Layer("PathLayer", 
               data=path_df, 
@@ -132,7 +117,6 @@ def render_map():
                 get_angle="heading",
                 get_icon="icon_data",
                 get_size=40,
-                get_color="color",
                 size_scale=1,
                 pickable=True
             ),
