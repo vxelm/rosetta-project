@@ -2,12 +2,14 @@ import time
 import random
 
 from sqlmodel import select, text
+from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
+from models.schemas import Combi as CombiModel, Telemetry
 
 from scripts.seed_db import WAYPOINTS
 from simulator import Combi
-from models.schemas import Combi as CombiModel
+
 
 def select_combis() -> list[CombiModel]:
     with get_session() as session:
@@ -23,15 +25,29 @@ def spawn_combis(combis_db: list[CombiModel]) -> list[Combi]:
             position=WAYPOINTS[spawn_idx],
             route_linestring=WAYPOINTS,
             route_polygon=[]
-            )
+        )
         combis.append(combi)
     return combis
 
+def persist(snapshots: list[dict]) -> None:
+    with get_session() as session:
+        for s in snapshots:
+            telemetry = Telemetry(
+                id_combi=s["id_combi"],
+                location=to_wkt(Point(s["lng"], s["lat"])),
+                passengers=s["passengers"],
+                heading=s["heading"],
+            )
+            session.add(telemetry)
+        session.commit()
+
 def orchestrador(combi_list: list[Combi]) -> None:
+    snapshots = []
     for combi in combi_list:
         combi.advance()
         combi.inject_chaos()
-        combi.emit()
+        snapshots.append(combi.snapshot())
+    persist(snapshots)
 
 def insert_workday_log(combi_list: list[Combi]) -> None:
     with get_session() as session:

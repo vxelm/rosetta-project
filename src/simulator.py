@@ -1,8 +1,5 @@
 import random
 import math
-from src.db import get_session
-from shapely import Point, to_wkt
-from models.schemas import Telemetry
 
 class Combi:
     def __init__(self, 
@@ -91,15 +88,13 @@ class Combi:
         if passengers_p < 0.90:
             self.inject_passenger_change()
 
-    def emit(self) -> None:
-        lat = self.position[0]
-        lng = self.position[1]
-        with get_session() as session:
-            telemetry = Telemetry(
-                id_combi=self.id_combi,
-                location=to_wkt(Point(lng, lat)),
-                passengers=self.passengers,
-                heading=self.heading                
-            )
-            session.add(telemetry)
-            session.commit()
+    def snapshot(self) -> dict:
+        """Devuelve el estado actual de la combi como dict puro.
+        No sabe nada de bases de datos — es responsabilidad del orquestador persistir esto."""
+        return {
+            "id_combi": self.id_combi,
+            "lat": self.position[0],
+            "lng": self.position[1],
+            "passengers": self.passengers,
+            "heading": self.heading,
+        }
