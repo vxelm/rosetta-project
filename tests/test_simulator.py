@@ -39,10 +39,15 @@ def combi_final() -> Combi:
     return combi
 
 
-def test_advance_no_sale_de_rango_en_extremo_final(combi_final: Combi) -> None:
+def test_advance_invierte_direccion_y_retrocede_al_llegar_al_final(combi_final: Combi) -> None:
     """
-    Verifica que advance() no lanza IndexError al llegar al último waypoint.
-    Después de avanzar, current_index debe seguir dentro de [0, len-1].
+    Verifica que al estar en el último waypoint con dirección +1, advance()
+    invierte la dirección a -1 y retrocede un índice de manera segura.
     """
+    # 2. ACT
     combi_final.advance()
-    assert 0 <= combi_final.current_index <= len(WAYPOINTS_TEST) - 1
+    
+    # 3. ASSERT
+    assert combi_final.direction == -1
+    assert combi_final.current_index == len(WAYPOINTS_TEST) - 2  # Debería bajar de 4 a 3
+    assert combi_final.position == WAYPOINTS_TEST[-2]  # Debería ser el penúltimo punto
