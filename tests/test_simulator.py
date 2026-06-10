@@ -20,8 +20,8 @@ def combi_inicio() -> Combi:
         route_linestring=WAYPOINTS_TEST,
         route_polygon=[]
     )
-    combi.direction = 1
-    combi.current_index = 0
+    combi._direction = 1
+    combi._current_index = 0
     return combi
 
 
@@ -34,8 +34,8 @@ def combi_final() -> Combi:
         route_linestring=WAYPOINTS_TEST,
         route_polygon=[]
     )
-    combi.direction = 1
-    combi.current_index = len(WAYPOINTS_TEST) - 1
+    combi._direction = 1
+    combi._current_index = len(WAYPOINTS_TEST) - 1
     return combi
 
 
@@ -46,8 +46,8 @@ def test_advance_invierte_direccion_y_retrocede_al_llegar_al_final(combi_final: 
     """
     # 2. ACT
     combi_final.advance()
-    
+
     # 3. ASSERT
-    assert combi_final.direction == -1
-    assert combi_final.current_index == len(WAYPOINTS_TEST) - 2  # Debería bajar de 4 a 3
+    assert combi_final._direction == -1
+    assert combi_final._current_index == len(WAYPOINTS_TEST) - 2  # Debería bajar de 4 a 3
     assert combi_final.position == WAYPOINTS_TEST[-2]  # Debería ser el penúltimo punto

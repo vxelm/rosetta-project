@@ -13,8 +13,8 @@ class Combi:
         self.position = position
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
-        self.direction = random.choice([-1,1])
-        self.current_index = route_linestring.index(position)
+        self._direction = random.choice([-1,1])
+        self._current_index = route_linestring.index(position)
         self.heading = 0
 
     def advance(self) -> None:
@@ -26,16 +26,16 @@ class Combi:
         2. Calcula la siguiente posicion
         3. Actualiza self.position y self.current_index
         """
-        at_end = (self.current_index == len(self.route_linestring) -1)
-        at_start = (self.current_index == 0)
+        at_end = (self._current_index == len(self.route_linestring) -1)
+        at_start = (self._current_index == 0)
 
-        if (at_end and self.direction == 1) or (at_start and self.direction == -1):
-            self.direction *= -1
-    
-        next_index = self.current_index + self.direction
+        if (at_end and self._direction == 1) or (at_start and self._direction == -1):
+            self._direction *= -1
+
+        next_index = self._current_index + self._direction
         n_position = self.route_linestring[next_index]
         self.position = n_position
-        self.current_index = next_index
+        self._current_index = next_index
 
         self._calculate_heading()
 
@@ -43,12 +43,12 @@ class Combi:
         """Calcula el heading en grados (0-360) basado en el waypoint actual y el siguiente
         en la dirección de movimiento. No recalcula en los extremos de la ruta para evitar
         IndexError — conserva el último heading válido."""
-        at_extreme = self.current_index == 0 or self.current_index == len(self.route_linestring) - 1
+        at_extreme = self._current_index == 0 or self._current_index == len(self.route_linestring) - 1
         if at_extreme:
             return
 
-        dy = self.route_linestring[self.current_index][0] - self.route_linestring[self.current_index + self.direction][0]
-        dx = self.route_linestring[self.current_index][1] - self.route_linestring[self.current_index + self.direction][1]
+        dy = self.route_linestring[self._current_index][0] - self.route_linestring[self._current_index + self._direction][0]
+        dx = self.route_linestring[self._current_index][1] - self.route_linestring[self._current_index + self._direction][1]
         self.heading = int(math.degrees(math.atan2(dy, dx)) % 360)
 
     def inject_passenger_change(self) -> None:
@@ -89,8 +89,7 @@ class Combi:
             self.inject_passenger_change()
 
     def snapshot(self) -> dict:
-        """Devuelve el estado actual de la combi como dict puro.
-        No sabe nada de bases de datos — es responsabilidad del orquestador persistir esto."""
+        """Devuelve el estado actual de la combi como dict"""
         return {
             "id_combi": self.id_combi,
             "lat": self.position[0],
