@@ -1,5 +1,20 @@
 import random
 import math
+from enum import Enum
+
+
+class PassengerState(Enum):
+    WAITING = "waiting"
+    ON_BOARD = "on_board"
+
+
+class Passenger:
+    PICKUP_RADIUS_METERS: float = 80.0
+
+    def __init__(self, 
+                 origin: tuple[float, float], 
+                 destination: tuple[float, float], 
+                 route_id: int) -> None:
 
 class Combi:
     def __init__(self, 
@@ -87,6 +102,32 @@ class Combi:
         passengers_p = random.random()
         if passengers_p < 0.90:
             self.inject_passenger_change()
+
+    def has_capacity(self) -> bool:
+        """
+        Returns True if the combi has at least one available seat.
+
+        # PISTA: Compara self.passengers contra la capacidad máxima (19).
+        """
+        pass
+
+    def board_passenger(self) -> None:
+        """
+        Increments self.passengers by 1.
+
+        Constraint: cannot exceed 19.
+        # PISTA: Usa clamping con min().
+        """
+        pass
+
+    def alight_passenger(self) -> None:
+        """
+        Decrements self.passengers by 1.
+
+        Constraint: cannot go below 0.
+        # PISTA: Usa clamping con max().
+        """
+        pass
 
     def snapshot(self) -> dict:
         """Devuelve el estado actual de la combi como dict"""
