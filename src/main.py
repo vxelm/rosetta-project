@@ -1,30 +1,33 @@
 import time
 import random
+from datetime import datetime, timezone
 
 from sqlmodel import select, text
 from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
-from models.schemas import Combi as CombiModel, Telemetry
+from models.schemas import Combi as CombiModel, Telemetry, WorkDay
 
 from scripts.seed_db import WAYPOINTS
 from simulator import Combi
 
 
-def select_combis() -> list[CombiModel]:
+def select_combis() -> list[tuple[CombiModel, int]]:
+    utc_today = datetime.now(timezone.utc).date()
     with get_session() as session:
-        statement = select(CombiModel)
+        statement = select(CombiModel, WorkDay.id_route).join(WorkDay).where(WorkDay.fecha == utc_today)
         return list(session.exec(statement).all())
 
-def spawn_combis(combis_db: list[CombiModel]) -> list[Combi]:
+def spawn_combis(combis_db: list[tuple[CombiModel, int]]) -> list[Combi]:
     combis = []
-    for combi_db in combis_db:
+    for combi_db, route_id in combis_db:
         spawn_idx = random.randint(0, len(WAYPOINTS) - 1)
         combi = Combi(
             id_combi=combi_db.id,
             position=WAYPOINTS[spawn_idx],
             route_linestring=WAYPOINTS,
-            route_polygon=[]
+            route_polygon=[],
+            route_id=route_id
         )
         combis.append(combi)
     return combis
