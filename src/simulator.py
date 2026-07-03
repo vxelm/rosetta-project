@@ -66,15 +66,12 @@ class Passenger:
             "lng": self.position[1]
         }
 
+
 class Combi:
     MAX_PASSENGER_CAPACITY = 19
 
-    def __init__(self, 
-                 id_combi: int, 
-                 position: tuple[float, float], 
-                 route_linestring: list[tuple[float, float]], 
-                 route_polygon: list[tuple[float, float]],
-                 route_id: int):
+    def __init__(self, id_combi: int, position: tuple[float, float], route_linestring: list[tuple[float, float]], 
+                 route_polygon: list[tuple[float, float]], route_id: int):
         
         self.id_combi = id_combi
         self.passengers = random.randint(0, self.MAX_PASSENGER_CAPACITY)
@@ -87,14 +84,7 @@ class Combi:
         self.heading = 0
 
     def advance(self) -> None:
-        """
-        Devuelve la siguiente posicion de la combi
-        
-        1. Si el indice actual es la ultima posicion en la ruta o esta en la primera posicion y la direccion es negativa:
-            direction *= -1
-        2. Calcula la siguiente posicion
-        3. Actualiza self.position y self.current_index
-        """
+        """ Devuelve la siguiente posicion de la combi"""
         at_end = (self._current_index == len(self.route_linestring) -1)
         at_start = (self._current_index == 0)
 
@@ -124,18 +114,10 @@ class Combi:
         """
         Simula un cambio aleatorio en el número de pasajeros de la unidad.
 
-        Restricciones de negocio:
+        Restricciones:
         - El total nunca puede ser menor a 0 (no pueden bajar más de los que hay).
         - El total nunca puede superar 19 (capacidad máxima de la unidad).
 
-        Lógica esperada:
-        1. Generar un delta aleatorio (positivo = suben pasajeros, negativo = bajan).
-        2. Calcular el nuevo total: self.passengers + delta.
-        3. Aplicar las restricciones de negocio antes de actualizar self.passengers.
-        4. Actualizar self.passengers con el valor válido.
-
-        # PISTA: Considera usar la función built-in max() y min() para clampear el valor
-        #        sin necesidad de múltiples if/else.
         """
         current_passengers = self.passengers
         delta = random.randint(-19, 19)
@@ -158,29 +140,15 @@ class Combi:
             self.inject_passenger_change()
 
     def has_capacity(self) -> bool:
-        """
-        Returns True if the combi has at least one available seat.
-
-        # PISTA: Compara self.passengers contra la capacidad máxima (19).
-        """
+        """Returns True if the combi has at least one available seat."""
         return self.passengers < self.MAX_PASSENGER_CAPACITY
 
     def board_passenger(self) -> None:
-        """
-        Increments self.passengers by 1.
-
-        Constraint: cannot exceed 19.
-        # PISTA: Usa clamping con min().
-        """
+        """Increments self.passengers by 1."""
         self.passengers = min(self.passengers + 1, self.MAX_PASSENGER_CAPACITY)
 
     def alight_passenger(self) -> None:
-        """
-        Decrements self.passengers by 1.
-
-        Constraint: cannot go below 0.
-        # PISTA: Usa clamping con max().
-        """
+        """Decrements self.passengers by 1."""
         self.passengers = max(0, self.passengers - 1)
 
     def snapshot(self) -> dict:
