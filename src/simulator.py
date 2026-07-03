@@ -13,15 +13,19 @@ class Passenger:
     # Provisional: tolerancia GPS, recalibrar.
     PICKUP_RADIUS_METERS: float = 80.0
     DROPOFF_RADIUS_METERS: float = 20.0
+    _id_counter = 0
 
     def __init__(self,
                  origin: tuple[float, float],
                  destination: tuple[float, float],
                  route_id: int):
+        self.id = Passenger._id_counter
         self.position = origin
         self.destination = destination
         self.route_id = route_id
         self.state = PassengerState.WAITING
+        
+        Passenger._id_counter += 1
 
     def is_near(self, combi: "Combi") -> bool:
         distance = geodesic(self.position, combi.position).meters
@@ -54,6 +58,13 @@ class Passenger:
             self.state = PassengerState.ARRIVED
             combi.alight_passenger()
 
+    def snapshot(self) -> dict:
+        return {
+            "id_passenger": self.id,
+            "state": self.state.value,
+            "lat": self.position[0],
+            "lng": self.position[1]
+        }
 
 class Combi:
     MAX_PASSENGER_CAPACITY = 19
