@@ -46,6 +46,14 @@ class Passenger:
     def has_arrived(self, combi: "Combi") -> bool:
         distance = geodesic(self.destination, combi.position).meters
         return distance < self.DROPOFF_RADIUS_METERS
+    
+
+    def alight(self, combi: "Combi") -> None:
+        is_onboard = self.state == PassengerState.ON_BOARD
+        if is_onboard and self.has_arrived(combi):
+            self.state = PassengerState.ARRIVED
+            combi.alight_passenger()
+
 
 class Combi:
     MAX_PASSENGER_CAPACITY = 19
