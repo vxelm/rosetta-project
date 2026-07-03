@@ -23,6 +23,19 @@ class Passenger:
         distance = geodesic(self.position, combi.position).meters
         return (distance < self.PICKUP_RADIUS_METERS)
 
+    def board(self, combi: "Combi"):
+        is_waiting = self.state == PassengerState.WAITING
+        same_route = self.route_id == combi.route_id
+
+        if is_waiting and same_route and combi.has_capacity():
+            passenger_index = combi.route_linestring.index(self.position)
+            destination_index = combi.route_linestring.index(self.destination)
+
+            passenger_direction = destination_index - passenger_index
+
+            if (passenger_direction * combi._direction) > 0:
+                self.state = PassengerState.ON_BOARD
+                combi.board_passenger()
         
 
 class Combi:
@@ -30,13 +43,15 @@ class Combi:
                  id_combi: int, 
                  position: tuple[float, float], 
                  route_linestring: list[tuple[float, float]], 
-                 route_polygon: list[tuple[float, float]]):
+                 route_polygon: list[tuple[float, float]],
+                 route_id: int):
         
         self.id_combi = id_combi
         self.passengers = random.randint(0, 19)
         self.position = position
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
+        self.route_id = route_id
         self._direction = random.choice([-1,1])
         self._current_index = route_linestring.index(position)
         self.heading = 0
