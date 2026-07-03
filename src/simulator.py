@@ -7,9 +7,13 @@ from geopy.distance import geodesic
 class PassengerState(Enum):
     WAITING = "waiting"
     ON_BOARD = "on_board"
+    ARRIVED = "arrived"
 
 class Passenger:
+    # Provisional: tolerancia GPS, recalibrar.
     PICKUP_RADIUS_METERS: float = 80.0
+    DROPOFF_RADIUS_METERS: float = 20.0
+
     def __init__(self,
                  origin: tuple[float, float],
                  destination: tuple[float, float],
@@ -23,7 +27,7 @@ class Passenger:
         distance = geodesic(self.position, combi.position).meters
         return (distance < self.PICKUP_RADIUS_METERS)
 
-    def board(self, combi: "Combi"):
+    def board(self, combi: "Combi") -> None:
         is_waiting = self.state == PassengerState.WAITING
         same_route = self.route_id == combi.route_id
 
@@ -37,7 +41,11 @@ class Passenger:
             if (passenger_direction * combi._direction) > 0:
                 self.state = PassengerState.ON_BOARD
                 combi.board_passenger()
-        
+
+
+    def has_arrived(self, combi: "Combi") -> bool:
+        distance = geodesic(self.destination, combi.position).meters
+        return distance < self.DROPOFF_RADIUS_METERS
 
 class Combi:
     MAX_PASSENGER_CAPACITY = 19
