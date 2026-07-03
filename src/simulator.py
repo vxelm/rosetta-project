@@ -28,6 +28,7 @@ class Passenger:
         same_route = self.route_id == combi.route_id
 
         if is_waiting and same_route and combi.has_capacity():
+
             passenger_index = combi.route_linestring.index(self.position)
             destination_index = combi.route_linestring.index(self.destination)
 
@@ -39,6 +40,8 @@ class Passenger:
         
 
 class Combi:
+    MAX_PASSENGER_CAPACITY = 19
+
     def __init__(self, 
                  id_combi: int, 
                  position: tuple[float, float], 
@@ -47,7 +50,7 @@ class Combi:
                  route_id: int):
         
         self.id_combi = id_combi
-        self.passengers = random.randint(0, 19)
+        self.passengers = random.randint(0, self.MAX_PASSENGER_CAPACITY)
         self.position = position
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
@@ -109,7 +112,7 @@ class Combi:
         """
         current_passengers = self.passengers
         delta = random.randint(-19, 19)
-        self.passengers = max(0, min(19, current_passengers + delta))            
+        self.passengers = max(0, min(self.MAX_PASSENGER_CAPACITY, current_passengers + delta))            
 
 
     def inject_route_deviation(self) -> None:
@@ -133,7 +136,7 @@ class Combi:
 
         # PISTA: Compara self.passengers contra la capacidad máxima (19).
         """
-        pass
+        return self.passengers < self.MAX_PASSENGER_CAPACITY
 
     def board_passenger(self) -> None:
         """
@@ -142,7 +145,7 @@ class Combi:
         Constraint: cannot exceed 19.
         # PISTA: Usa clamping con min().
         """
-        pass
+        self.passengers = min(self.passengers + 1, self.MAX_PASSENGER_CAPACITY)
 
     def alight_passenger(self) -> None:
         """
@@ -151,7 +154,7 @@ class Combi:
         Constraint: cannot go below 0.
         # PISTA: Usa clamping con max().
         """
-        pass
+        self.passengers = max(0, self.passengers - 1)
 
     def snapshot(self) -> dict:
         """Devuelve el estado actual de la combi como dict"""
