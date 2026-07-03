@@ -1,20 +1,29 @@
 import random
 import math
 from enum import Enum
+from geopy.distance import geodesic
 
 
 class PassengerState(Enum):
     WAITING = "waiting"
     ON_BOARD = "on_board"
 
-
 class Passenger:
     PICKUP_RADIUS_METERS: float = 80.0
+    def __init__(self,
+                 origin: tuple[float, float],
+                 destination: tuple[float, float],
+                 route_id: int):
+        self.position = origin
+        self.destination = destination
+        self.route_id = route_id
+        self.state = PassengerState.WAITING
 
-    def __init__(self, 
-                 origin: tuple[float, float], 
-                 destination: tuple[float, float], 
-                 route_id: int) -> None:
+    def is_near(self, combi: "Combi") -> bool:
+        distance = geodesic(self.position, combi.position).meters
+        return (distance < self.PICKUP_RADIUS_METERS)
+
+        
 
 class Combi:
     def __init__(self, 
