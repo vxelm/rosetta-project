@@ -1,15 +1,17 @@
 import time
 import random
 from datetime import datetime, timezone
+import numpy as np
 
 from sqlmodel import select, text
 from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
 from models.schemas import Combi as CombiModel, Telemetry, WorkDay
+from src.demand import demand_params, demand
 
 from scripts.seed_db import WAYPOINTS
-from simulator import Combi
+from simulator import Combi, Passenger
 
 
 def select_combis() -> list[tuple[CombiModel, int]]:
@@ -59,7 +61,22 @@ def insert_workday_log(combi_list: list[Combi]) -> None:
                 (:id_combi, 0, CURRENT_DATE) ON CONFLICT DO NOTHING"""
             session.execute(text(insert_stmt), {"id_combi":combi.id_combi})
         session.commit()
-            
+
+def spawn_passengers(demand_params: dict,
+                     waypoints: list[tuple[float, float]],
+                     route_id: int) -> list[Passenger]:
+    MAX_LAMBDA = 2
+    now = datetime.now()
+    hour = now.hour + now.minute / 60
+    lam = MAX_LAMBDA * demand(hour=hour, demand_params=demand_params)
+    n = np.random.poisson(lam)
+    passenger_list = []
+    for _ in range(n):
+        origin, destination = random.sample(waypoints, 2)
+        passenger = Passenger(origin=origin, destination=destination, route_id=route_id)
+        passenger_list.append(passenger)
+    return passenger_list
+
 
 def main() -> None:
     combis_db = select_combis()
