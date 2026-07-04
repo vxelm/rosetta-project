@@ -57,9 +57,10 @@ class Passengers(SQLModel, table=True):
     route_id: int = Field(..., description="Ruta que tomara", foreign_key="route.id_route")
 
 
-class PassengerEvents(SQLModel, table=True):
+class PassengerEvent(SQLModel, table=True):
+    __tablename__ = "passenger_events"
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     id_passenger: UUID = Field(..., description="Llave foranea al ID del pasajero", foreign_key="passengers.id")
-    status: PassengerState = Field(..., description="")
+    status: PassengerState = Field(..., description="Estado resultante del evento: waiting/on_board/arrived")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     id_combi: int | None = Field(default=None, nullable=True, description="ID de la combi que lo recojio", foreign_key="combi.id")
