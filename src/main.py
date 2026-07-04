@@ -13,6 +13,7 @@ from src.demand import demand_params, demand
 from scripts.seed_db import WAYPOINTS
 from simulator import Combi, Passenger
 
+MAX_LAMBDA = 2
 
 def select_combis() -> list[tuple[CombiModel, int]]:
     utc_today = datetime.now(timezone.utc).date()
@@ -65,7 +66,6 @@ def insert_workday_log(combi_list: list[Combi]) -> None:
 def spawn_passengers(demand_params: dict,
                      waypoints: list[tuple[float, float]],
                      route_id: int) -> list[Passenger]:
-    MAX_LAMBDA = 2
     now = datetime.now()
     hour = now.hour + now.minute / 60
     lam = MAX_LAMBDA * demand(hour=hour, demand_params=demand_params)

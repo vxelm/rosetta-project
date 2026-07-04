@@ -25,4 +25,3 @@ def demand(hour: float, demand_params: dict) -> float:
         sigma = demand_params[f"sigma{n}"]
         result = result + gaussian(A=a, mu=mu, sigma=sigma, t=hour)
     return result
-
