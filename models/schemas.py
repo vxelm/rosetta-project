@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 
 from sqlmodel import SQLModel, Field, Column
 from typing import Any
+from models.enums import PassengerState
 
 from geoalchemy2 import Geometry
 from uuid import UUID, uuid4
@@ -33,6 +34,7 @@ class Route(SQLModel, table=True):
         sa_column=Column(Geometry('POLYGON', srid=4326))
     )
 
+
 class Deviations(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, description="Id de la desviacion", primary_key=True)
     id_combi: int = Field(..., description="Unidad de transporte publico", foreign_key="combi.id")
@@ -42,3 +44,15 @@ class Deviations(SQLModel, table=True):
         sa_column=Column(Geometry('POINT', srid=4326))
     )
     id_telemetry: UUID = Field(foreign_key="telemetry.id")
+
+
+class Passengers(SQLModel, table=True):
+    id: UUID = Field(default_factory=uuid4, description="ID del pasajero", primary_key=True)
+    origin: Any = Field(
+        sa_column=Column(Geometry('POINT', srid=4326))
+    )
+    destination: Any = Field(
+        sa_column=Column(Geometry('POINT', srid=4326))
+    )
+    route_id: int = Field(..., description="Ruta que tomara", foreign_key="route.id_route")
+
