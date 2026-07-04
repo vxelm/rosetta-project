@@ -1,13 +1,8 @@
 import random
 import math
-from enum import Enum
 from geopy.distance import geodesic
+from models.enums import PassengerState
 
-
-class PassengerState(Enum):
-    WAITING = "waiting"
-    ON_BOARD = "on_board"
-    ARRIVED = "arrived"
 
 class Passenger:
     # Provisional: tolerancia GPS, recalibrar.
