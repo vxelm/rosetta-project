@@ -2,27 +2,25 @@ import random
 import math
 from geopy.distance import geodesic
 from models.enums import PassengerState
+from uuid import UUID, uuid4
 
 
 class Passenger:
     # Provisional: tolerancia GPS, recalibrar.
     PICKUP_RADIUS_METERS: float = 80.0
     DROPOFF_RADIUS_METERS: float = 20.0
-    _id_counter = 0
 
     def __init__(self,
                  origin: tuple[float, float],
                  destination: tuple[float, float],
                  route_id: int):
-        self.id = Passenger._id_counter
-        self.position = origin
+        self.id: UUID = uuid4()
+        self.position  = origin
         self.destination = destination
         self.route_id = route_id
         self.state = PassengerState.WAITING
         self.combi = None
         
-        Passenger._id_counter += 1
-
     def is_near(self, combi: "Combi") -> bool:
         distance = geodesic(self.position, combi.position).meters
         return (distance < self.PICKUP_RADIUS_METERS)
