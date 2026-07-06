@@ -12,7 +12,7 @@ from models.enums import PassengerState
 from src.demand import demand_params, demand
 
 from scripts.seed_db import WAYPOINTS
-from simulator import Combi, Passenger
+from src.simulator import Combi, Passenger
 
 MAX_LAMBDA = 2
 
@@ -102,15 +102,27 @@ def persist_passenger_events(events: list[dict]) -> None:
         session.commit()
 
 def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
+    events = []
     for combi in combis:
         for passenger in passengers:
             if passenger.state == PassengerState.WAITING and passenger.is_near(combi):
-                passenger.board(combi)
+                if passenger.board(combi):
+                    events.append({
+                        'id_passenger': passenger.id,
+                        'state': passenger.state,
+                        'id_combi': combi.id_combi
+                    })
 
     for passenger in passengers:
         if passenger.state == PassengerState.ON_BOARD:
-            passenger.alight()
+            if passenger.alight():
+                events.append({
+                        'id_passenger': passenger.id,
+                        'state': passenger.state,
+                        'id_combi': passenger.combi.id_combi
+                    })
     
+    persist_passenger_events(events=events)
     return [passenger for passenger in passengers if passenger.state != PassengerState.ARRIVED]
 
 
@@ -125,6 +137,9 @@ def main() -> None:
     while True:
 
         nuevos_passengers = spawn_passengers(demand_params, waypoints=WAYPOINTS, route_id=combis[0].route_id)
+        persist_passengers(nuevos_passengers)
+        spawn_events = [{'id_passenger': p.id, 'state': p.state, 'id_combi': None} for p in nuevos_passengers]
+        persist_passenger_events(spawn_events)
         passengers = passengers + nuevos_passengers
         passengers = orchestador_passengers(combis, passengers)
 
