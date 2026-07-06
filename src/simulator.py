@@ -19,6 +19,7 @@ class Passenger:
         self.destination = destination
         self.route_id = route_id
         self.state = PassengerState.WAITING
+        self.combi = None
         
         Passenger._id_counter += 1
 
@@ -40,18 +41,19 @@ class Passenger:
             if (passenger_direction * combi._direction) > 0:
                 self.state = PassengerState.ON_BOARD
                 combi.board_passenger()
+                self.combi = combi
 
 
-    def has_arrived(self, combi: "Combi") -> bool:
-        distance = geodesic(self.destination, combi.position).meters
+    def has_arrived(self) -> bool:
+        distance = geodesic(self.destination, self.combi.position).meters
         return distance < self.DROPOFF_RADIUS_METERS
     
 
-    def alight(self, combi: "Combi") -> None:
+    def alight(self) -> None:
         is_onboard = self.state == PassengerState.ON_BOARD
-        if is_onboard and self.has_arrived(combi):
+        if is_onboard and self.has_arrived():
             self.state = PassengerState.ARRIVED
-            combi.alight_passenger()
+            self.combi.alight_passenger()
 
     def snapshot(self) -> dict:
         return {
