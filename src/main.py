@@ -8,6 +8,7 @@ from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
 from models.schemas import Combi as CombiModel, Telemetry, WorkDay
+from models.enums import PassengerState
 from src.demand import demand_params, demand
 
 from scripts.seed_db import WAYPOINTS
@@ -79,8 +80,16 @@ def spawn_passengers(demand_params: dict,
 
 
 def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
-    snapshots = []
+    for combi in combis:
+        for passenger in passengers:
+            if passenger.state == PassengerState.WAITING and passenger.is_near(combi):
+                passenger.board(combi)
 
+    for passenger in passengers:
+        if passenger.state == PassengerState.ON_BOARD:
+            passenger.alight()
+    
+    return [passenger for passenger in passengers if passenger.state != PassengerState.ARRIVED]
 
 
 def main() -> None:

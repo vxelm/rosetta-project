@@ -104,20 +104,7 @@ class Combi:
         dy = self.route_linestring[self._current_index][0] - self.route_linestring[self._current_index + self._direction][0]
         dx = self.route_linestring[self._current_index][1] - self.route_linestring[self._current_index + self._direction][1]
         self.heading = int(math.degrees(math.atan2(dy, dx)) % 360)
-
-    def inject_passenger_change(self) -> None:
-        """
-        Simula un cambio aleatorio en el número de pasajeros de la unidad.
-
-        Restricciones:
-        - El total nunca puede ser menor a 0 (no pueden bajar más de los que hay).
-        - El total nunca puede superar 19 (capacidad máxima de la unidad).
-
-        """
-        current_passengers = self.passengers
-        delta = random.randint(-19, 19)
-        self.passengers = max(0, min(self.MAX_PASSENGER_CAPACITY, current_passengers + delta))            
-
+        
 
     def inject_route_deviation(self) -> None:
         lat_offset = random.uniform(-0.004504, 0.004504)
