@@ -8,9 +8,9 @@ from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
 
 LASTEST_LOCATION_STATEMENT = """
-SELECT id_combi, lon, lat, heading
+SELECT id_combi, lon, lat, heading, passengers
 FROM (
-    SELECT id_combi, ST_X(location) AS lon, ST_Y(location) AS lat, heading,
+    SELECT id_combi, ST_X(location) AS lon, ST_Y(location) AS lat, heading, passengers,
            ROW_NUMBER() OVER (PARTITION BY id_combi ORDER BY timestamp DESC) AS rn
     FROM telemetry
 ) ranked
@@ -39,8 +39,22 @@ WITH prev_pass AS (
 SELECT SUM(delta_pass) FROM prev_pass;
 """
 
-TARIFA = 14  # tarifa fija por pasajero
+LASTEST_PASSENGER_LOCATION_STATEMENT = """
+    SELECT p.id AS id_passenger,
+            ST_X(p.origin) AS lon,
+            ST_Y(p.origin) AS lat,
+            p.route_id
+    FROM passengers p
+    JOIN (
+        SELECT id_passenger, state,
+            ROW_NUMBER() OVER (PARTITION BY id_passenger ORDER BY timestamp DESC) AS rn
+        FROM passenger_events
+    ) latest  ON latest.id_passenger = p.id
+    WHERE latest.rn = 1 AND latest.state = 'WAITING';
+"""
 
+TARIFA = 14  # tarifa fija por pasajero
+MAX_NUM_PASSENGERS = 19
 
 @st.cache_data
 def get_icon_url(path: str) -> str:
@@ -55,6 +69,11 @@ def get_latest_locations() -> list:
     with get_session() as session:
         result = session.execute(text(LASTEST_LOCATION_STATEMENT))
         return result.fetchall()
+
+def get_waiting_passengers() -> list:
+    with get_session() as session:
+        waiting_passengers = session.execute(text(LASTEST_PASSENGER_LOCATION_STATEMENT))
+        return waiting_passengers.fetchall()
 
 @st.fragment(run_every=30)
 def render_metrics():
@@ -75,6 +94,8 @@ def render_metrics():
 @st.fragment(run_every=5)
 def render_map():
     locations = get_latest_locations()
+    waiting_passengers = get_waiting_passengers()
+
     if not locations:
         st.warning("No data available.")
         return
@@ -83,10 +104,20 @@ def render_map():
                       columns=["id_combi", 
                                "lon", 
                                "lat",
-                               "heading"])
+                               "heading",
+                               "passengers"])
     
     path_df = pd.DataFrame([{"path": 
                              [[lng, lat] for lat, lng in WAYPOINTS]}])
+    
+    passengers_df = pd.DataFrame(waiting_passengers,
+                                 columns=[
+                                     "id_passenger",
+                                     "lon", 
+                                     "lat",
+                                     "route_id"
+                                 ])
+    passengers_df = passengers_df.dropna(subset=["lon", "lat"])
 
 
     df["icon_data"] = [
@@ -94,6 +125,11 @@ def render_map():
          "width": 72, "height": 72, 
          "anchorY": 36, "mask": False}] * len(df)
     
+
+    df["info"] = ("Combi " + df["id_combi"].astype(str) + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str))
+
+    passengers_df["info"] = "Ruta " + passengers_df["route_id"].astype(str)
+
     if st.session_state.view_state is None:
         st.session_state.view_state = pdk.ViewState(
             latitude=df["lat"].mean(),
@@ -101,28 +137,40 @@ def render_map():
             zoom=13
         )
 
+
+    layers = [
+                pdk.Layer("PathLayer", 
+                    data=path_df, 
+                    get_path="path", 
+                    get_width=3, 
+                    get_color=[255, 0, 0]),
+                    
+                pdk.Layer(
+                    "IconLayer",
+                    data=df,
+                    get_position=["lon", "lat"],
+                    get_angle="heading",
+                    get_icon="icon_data",
+                    get_size=40,
+                    size_scale=1,
+                    pickable=True
+            )]
+
+    if not passengers_df.empty:
+            layers.append(pdk.Layer(
+                "ScatterplotLayer",
+                data=passengers_df,
+                get_position=["lon", "lat"],
+                get_radius=20,
+                get_fill_color=[67, 229, 116],
+                pickable=True
+            ))
+            
+
     st.pydeck_chart(pdk.Deck(
         map_style="dark",
-        layers=[
-            pdk.Layer("PathLayer", 
-              data=path_df, 
-              get_path="path", 
-              get_width=3, 
-              get_color=[255, 0, 0]),
-              
-            pdk.Layer(
-                "IconLayer",
-                data=df,
-                get_position=["lon", "lat"],
-                get_angle="heading",
-                get_icon="icon_data",
-                get_size=40,
-                size_scale=1,
-                pickable=True
-            ),
-            
-        ],
-        tooltip={"text": "Combi ID: {id_combi}"},
+        layers=layers,
+        tooltip={"text": "{info}"},
         initial_view_state=st.session_state.view_state
     ))
 
