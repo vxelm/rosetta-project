@@ -25,7 +25,7 @@ class Passenger:
         distance = geodesic(self.position, combi.position).meters
         return (distance < self.PICKUP_RADIUS_METERS)
 
-    def board(self, combi: "Combi") -> None:
+    def board(self, combi: "Combi") -> bool:
         is_waiting = self.state == PassengerState.WAITING
         same_route = self.route_id == combi.route_id
 
@@ -40,6 +40,8 @@ class Passenger:
                 self.state = PassengerState.ON_BOARD
                 combi.board_passenger()
                 self.combi = combi
+                return True
+        return False
 
 
     def has_arrived(self) -> bool:
@@ -47,11 +49,13 @@ class Passenger:
         return distance < self.DROPOFF_RADIUS_METERS
     
 
-    def alight(self) -> None:
+    def alight(self) -> bool:
         is_onboard = self.state == PassengerState.ON_BOARD
         if is_onboard and self.has_arrived():
             self.state = PassengerState.ARRIVED
             self.combi.alight_passenger()
+            return True
+        return False
 
     def snapshot(self) -> dict:
         return {
