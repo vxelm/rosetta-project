@@ -7,7 +7,7 @@ from sqlmodel import select, text
 from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
-from models.schemas import Combi as CombiModel, Telemetry, WorkDay
+from models.schemas import Combi as CombiModel, Telemetry, WorkDay, Passengers
 from models.enums import PassengerState
 from src.demand import demand_params, demand
 
@@ -78,6 +78,18 @@ def spawn_passengers(demand_params: dict,
         passenger_list.append(passenger)
     return passenger_list
 
+def persist_passengers(passengers: list[Passenger]) -> None:
+    with get_session() as session:
+        for passenger in passengers:
+            p = Passengers(
+                id = passenger.id,
+                origin = to_wkt(Point(passenger.position[1], passenger.position[0])),
+                destination = to_wkt(Point(passenger.destination[1], passenger.destination[0])),
+                route_id = passenger.route_id
+            )
+            session.add(p)
+        session.commit()
+        
 
 def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
     for combi in combis:
