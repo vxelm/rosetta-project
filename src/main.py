@@ -78,13 +78,25 @@ def spawn_passengers(demand_params: dict,
     return passenger_list
 
 
+def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
+    snapshots = []
+
+
+
 def main() -> None:
     combis_db = select_combis()
     combis = spawn_combis(combis_db)
     insert_workday_log(combi_list=combis)
     get_location_outta_polygon()
 
+    passengers = []
+
     while True:
+
+        nuevos_passengers = spawn_passengers(demand_params, waypoints=WAYPOINTS, route_id=combis[0].route_id)
+        passengers = passengers + nuevos_passengers
+        passengers = orchestador_passengers(combis, passengers)
+
         orchestrador(combis)
         time.sleep(3)
 

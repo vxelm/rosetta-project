@@ -130,10 +130,6 @@ class Combi:
         if chaos_p < 0.01:
             self.inject_route_deviation()
 
-        passengers_p = random.random()
-        if passengers_p < 0.90:
-            self.inject_passenger_change()
-
     def has_capacity(self) -> bool:
         """Returns True if the combi has at least one available seat."""
         return self.passengers < self.MAX_PASSENGER_CAPACITY
