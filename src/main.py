@@ -43,7 +43,7 @@ def persist(snapshots: list[dict]) -> None:
                 id_combi=s["id_combi"],
                 location=to_wkt(Point(s["lng"], s["lat"])),
                 passengers=s["passengers"],
-                heading=s["heading"],
+                heading=s["heading"]
             )
             session.add(telemetry)
         session.commit()
@@ -73,8 +73,10 @@ def spawn_passengers(demand_params: dict,
     n = np.random.poisson(lam)
     passenger_list = []
     for _ in range(n):
-        origin, destination = random.sample(waypoints, 2)
-        passenger = Passenger(origin=origin, destination=destination, route_id=route_id)
+        origin_idx, destination_idx = random.sample(range(len(WAYPOINTS)), 2)
+        origin, destination = WAYPOINTS[origin_idx], WAYPOINTS[destination_idx]
+        direction = 1 if destination_idx > origin_idx else -1
+        passenger = Passenger(origin=origin, destination=destination, route_id=route_id, direction=direction)
         passenger_list.append(passenger)
     return passenger_list
 
@@ -85,7 +87,8 @@ def persist_passengers(passengers: list[Passenger]) -> None:
                 id = passenger.id,
                 origin = to_wkt(Point(passenger.position[1], passenger.position[0])),
                 destination = to_wkt(Point(passenger.destination[1], passenger.destination[0])),
-                route_id = passenger.route_id
+                route_id = passenger.route_id,
+                direction=passenger.direction
             )
             session.add(p)
         session.commit()

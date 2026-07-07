@@ -13,13 +13,15 @@ class Passenger:
     def __init__(self,
                  origin: tuple[float, float],
                  destination: tuple[float, float],
-                 route_id: int):
+                 route_id: int,
+                 direction: int):
         self.id: UUID = uuid4()
         self.position  = origin
         self.destination = destination
         self.route_id = route_id
         self.state = PassengerState.WAITING
         self.combi = None
+        self.direction = direction
         
     def is_near(self, combi: "Combi") -> bool:
         distance = geodesic(self.position, combi.position).meters
@@ -31,12 +33,7 @@ class Passenger:
 
         if is_waiting and same_route and combi.has_capacity():
 
-            passenger_index = combi.route_linestring.index(self.position)
-            destination_index = combi.route_linestring.index(self.destination)
-
-            passenger_direction = destination_index - passenger_index
-
-            if (passenger_direction * combi._direction) > 0:
+            if self.direction == combi._direction:
                 self.state = PassengerState.ON_BOARD
                 combi.board_passenger()
                 self.combi = combi

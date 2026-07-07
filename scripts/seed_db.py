@@ -77,7 +77,7 @@ WAYPOINTS = [
 NUM_COMBIS = 10
 
 def buffer_generator(waypoints: list[tuple[float, float]]) -> str:
-    line = LineString(waypoints)
+    line = LineString([(lng, lat) for lat, lng in waypoints])
     polygon = line.buffer(0.0001) # ~11 metros de margen
     return polygon.wkt
 

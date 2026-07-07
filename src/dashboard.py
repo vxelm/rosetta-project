@@ -43,13 +43,14 @@ LASTEST_PASSENGER_LOCATION_STATEMENT = """
     SELECT p.id AS id_passenger,
             ST_X(p.origin) AS lon,
             ST_Y(p.origin) AS lat,
-            p.route_id
+            p.route_id,
+            p.direction
     FROM passengers p
     JOIN (
         SELECT id_passenger, state,
             ROW_NUMBER() OVER (PARTITION BY id_passenger ORDER BY timestamp DESC) AS rn
         FROM passenger_events
-    ) latest  ON latest.id_passenger = p.id
+    ) latest ON latest.id_passenger = p.id
     WHERE latest.rn = 1 AND latest.state = 'WAITING';
 """
 
@@ -115,7 +116,8 @@ def render_map():
                                      "id_passenger",
                                      "lon", 
                                      "lat",
-                                     "route_id"
+                                     "route_id",
+                                     "direction"
                                  ])
     passengers_df = passengers_df.dropna(subset=["lon", "lat"])
 
@@ -128,7 +130,7 @@ def render_map():
 
     df["info"] = ("Combi " + df["id_combi"].astype(str) + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str))
 
-    passengers_df["info"] = "Ruta " + passengers_df["route_id"].astype(str)
+    passengers_df["info"] = "Ruta " + passengers_df["route_id"].astype(str) + "| Direccion: " + passengers_df["direction"].astype(str)
 
     if st.session_state.view_state is None:
         st.session_state.view_state = pdk.ViewState(

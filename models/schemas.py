@@ -55,6 +55,7 @@ class Passengers(SQLModel, table=True):
         sa_column=Column(Geometry('POINT', srid=4326))
     )
     route_id: int = Field(..., description="Ruta que tomara", foreign_key="route.id_route")
+    direction: int = Field(..., description="Direccion hacia la que va el pasajero")
 
 
 class PassengerEvent(SQLModel, table=True):
