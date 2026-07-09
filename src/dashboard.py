@@ -7,6 +7,7 @@ from src.db import get_session
 from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
 
+
 LASTEST_LOCATION_STATEMENT = """
 SELECT id_combi, lon, lat, heading, passengers
 FROM (
@@ -18,8 +19,8 @@ WHERE rn = 1
 """
 
 TODAYS_DEVIATIONS_STATEMENT = """
-SELECT COUNT(*) 
-FROM deviations 
+SELECT COUNT(*)
+FROM deviations
 WHERE fecha >= CURRENT_DATE;
 """
 
@@ -54,8 +55,17 @@ LASTEST_PASSENGER_LOCATION_STATEMENT = """
     WHERE latest.rn = 1 AND latest.state = 'WAITING';
 """
 
+SELECT_ORIGIN_DESTINATION = """
+    SELECT ST_Y(p.origin) AS origin_lat, ST_X(p.origin) AS origin_lon,
+        ST_Y(p.destination) AS dest_lat, ST_X(p.destination) AS dest_lon
+    FROM passengers p
+    JOIN passenger_events e ON e.id_passenger = p.id AND e.state = 'WAITING'
+    WHERE DATE(e.timestamp) = CURRENT_DATE
+"""
+
 TARIFA = 14  # tarifa fija por pasajero
 MAX_NUM_PASSENGERS = 19
+
 
 @st.cache_data
 def get_icon_url(path: str) -> str:
@@ -71,10 +81,21 @@ def get_latest_locations() -> list:
         result = session.execute(text(LASTEST_LOCATION_STATEMENT))
         return result.fetchall()
 
+
 def get_waiting_passengers() -> list:
     with get_session() as session:
-        waiting_passengers = session.execute(text(LASTEST_PASSENGER_LOCATION_STATEMENT))
-        return waiting_passengers.fetchall()
+        result = session.execute(text(LASTEST_PASSENGER_LOCATION_STATEMENT))
+        return result.fetchall()
+
+
+def get_origin_dest() -> pd.DataFrame:
+    with get_session() as session:
+        result = session.execute(text(SELECT_ORIGIN_DESTINATION))
+        return pd.DataFrame(
+            result.fetchall(),
+            columns=["origin_lat", "origin_lon", "dest_lat", "dest_lon"],
+        )
+
 
 @st.fragment(run_every=30)
 def render_metrics():
@@ -83,7 +104,7 @@ def render_metrics():
         deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
         active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
         delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
-    
+
     if delta_passengers_result is None:
         delta_passengers_result = 0
 
@@ -92,89 +113,112 @@ def render_metrics():
     st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
 
 
-@st.fragment(run_every=5)
-def render_map():
+def _road_layer() -> pdk.Layer:
+    road_df = pd.DataFrame([{"path": [[lng, lat] for lat, lng in WAYPOINTS]}])
+    return pdk.Layer(
+        "PathLayer",
+        data=road_df,
+        get_path="path",
+        get_width=3,
+        get_color=[255, 0, 0],
+    )
+
+
+def _daily_records_layers() -> list:
+    logs_df = get_origin_dest()
+    layers = [_road_layer()]
+    if not logs_df.empty:
+        layers.append(pdk.Layer(
+            "ScatterplotLayer",
+            data=logs_df,
+            get_position=["origin_lon", "origin_lat"],
+            get_radius=20,
+            get_fill_color=[67, 229, 116],
+            pickable=True,
+        ))
+        layers.append(pdk.Layer(
+            "ScatterplotLayer",
+            data=logs_df,
+            get_position=["dest_lon", "dest_lat"],
+            get_radius=20,
+            get_fill_color=[255, 140, 0],
+            pickable=True,
+        ))
+    return layers
+
+
+def _live_layers() -> list:
     locations = get_latest_locations()
-    waiting_passengers = get_waiting_passengers()
-
     if not locations:
-        st.warning("No data available.")
-        return
+        return []
 
-    df = pd.DataFrame(locations, 
-                      columns=["id_combi", 
-                               "lon", 
-                               "lat",
-                               "heading",
-                               "passengers"])
-    
-    path_df = pd.DataFrame([{"path": 
-                             [[lng, lat] for lat, lng in WAYPOINTS]}])
-    
-    passengers_df = pd.DataFrame(waiting_passengers,
-                                 columns=[
-                                     "id_passenger",
-                                     "lon", 
-                                     "lat",
-                                     "route_id",
-                                     "direction"
-                                 ])
-    passengers_df = passengers_df.dropna(subset=["lon", "lat"])
-
-
+    df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat", "heading", "passengers"])
     df["icon_data"] = [
-        {"url": ICON_URL, 
-         "width": 72, "height": 72, 
-         "anchorY": 36, "mask": False}] * len(df)
-    
+        {"url": ICON_URL, "width": 72, "height": 72, "anchorY": 36, "mask": False}
+    ] * len(df)
+    df["info"] = (
+        "Combi " + df["id_combi"].astype(str)
+        + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str)
+    )
 
-    df["info"] = ("Combi " + df["id_combi"].astype(str) + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str))
+    combi_icon = pdk.Layer(
+        "IconLayer",
+        data=df,
+        get_position=["lon", "lat"],
+        get_angle="heading",
+        get_icon="icon_data",
+        get_size=40,
+        size_scale=1,
+        pickable=True,
+    )
+    layers = [_road_layer(), combi_icon]
 
-    passengers_df["info"] = "Ruta " + passengers_df["route_id"].astype(str) + " | Direccion: " + passengers_df["direction"].astype(str)
-
-    if st.session_state.view_state is None:
-        st.session_state.view_state = pdk.ViewState(
-            latitude=df["lat"].mean(),
-            longitude=df["lon"].mean(),
-            zoom=13
-        )
-
-
-    layers = [
-                pdk.Layer("PathLayer", 
-                    data=path_df, 
-                    get_path="path", 
-                    get_width=3, 
-                    get_color=[255, 0, 0]),
-                    
-                pdk.Layer(
-                    "IconLayer",
-                    data=df,
-                    get_position=["lon", "lat"],
-                    get_angle="heading",
-                    get_icon="icon_data",
-                    get_size=40,
-                    size_scale=1,
-                    pickable=True
-            )]
+    passengers_df = pd.DataFrame(
+        get_waiting_passengers(),
+        columns=["id_passenger", "lon", "lat", "route_id", "direction"],
+    ).dropna(subset=["lon", "lat"])
 
     if not passengers_df.empty:
-            layers.append(pdk.Layer(
-                "ScatterplotLayer",
-                data=passengers_df,
-                get_position=["lon", "lat"],
-                get_radius=20,
-                get_fill_color=[67, 229, 116],
-                pickable=True
-            ))
-            
+        passengers_df["info"] = (
+            "Ruta " + passengers_df["route_id"].astype(str)
+            + " | Direccion: " + passengers_df["direction"].astype(str)
+        )
+        layers.append(pdk.Layer(
+            "ScatterplotLayer",
+            data=passengers_df,
+            get_position=["lon", "lat"],
+            get_radius=20,
+            get_fill_color=[67, 229, 116],
+            pickable=True,
+        ))
+
+    return layers
+
+
+@st.fragment(run_every=5)
+def render_map():
+    if st.session_state.view_state is None:
+        st.session_state.view_state = pdk.ViewState(
+            latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
+            longitude=sum(w[1] for w in WAYPOINTS) / len(WAYPOINTS),
+            zoom=13,
+        )
+
+    if st.session_state.view == "Registros del dia":
+        layers = _daily_records_layers()
+    else:
+        layers = _live_layers()
+        if not layers:
+            st.warning("No data available.")
+            return
 
     st.pydeck_chart(pdk.Deck(
         map_style="dark",
         layers=layers,
         tooltip={"text": "{info}"},
-        initial_view_state=st.session_state.view_state
+        initial_view_state=st.session_state.view_state,
     ))
+
 
 def main():
     st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
@@ -184,6 +228,14 @@ def main():
     if "view_state" not in st.session_state:
         st.session_state.view_state = None
 
+    st.pills(
+        "Vista",
+        ["KPIs", "Detalle", "Registros del dia"],
+        default="KPIs",
+        key="view",
+        label_visibility="collapsed",
+    )
+
     col_map, col_metrics = st.columns([3, 1])
 
     with col_map:
@@ -192,5 +244,6 @@ def main():
     with col_metrics:
         render_metrics()
 
-if __name__ == "__main__":  
+
+if __name__ == "__main__":
     main()
