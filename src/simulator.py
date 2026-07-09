@@ -70,7 +70,7 @@ class Combi:
                  route_polygon: list[tuple[float, float]], route_id: int):
         
         self.id_combi = id_combi
-        self.passengers = random.randint(0, self.MAX_PASSENGER_CAPACITY)
+        self.passengers = 0
         self.position = position
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
