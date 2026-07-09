@@ -132,13 +132,40 @@ def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> 
     return [passenger for passenger in passengers if passenger.state != PassengerState.ARRIVED]
 
 
+LOAD_WAITING_STATEMENT = """
+    SELECT p.id,
+            ST_Y(p.origin) AS origin_lat, ST_X(p.origin) AS origin_lon,
+            ST_Y(p.destination) AS dest_lat, ST_X(p.destination) AS dest_lon,
+            p.route_id, p.direction
+    FROM passengers p
+    WHERE NOT EXISTS (
+        SELECT 1 FROM passenger_events e
+        WHERE e.id_passenger = p.id AND e.state <> 'WAITING'
+    )
+"""
+
+def load_waiting_passengers() -> list[Passenger]:
+    with get_session() as session:
+        rows = session.execute(text(LOAD_WAITING_STATEMENT)).fetchall()
+    passengers = []
+    for r in rows:
+        p = Passenger(
+            origin=(r.origin_lat, r.origin_lon),
+            destination=(r.dest_lat, r.dest_lon),
+            route_id=r.route_id,
+            direction=r.direction,
+            id = r.id,
+        )
+        passengers.append(p)
+    return passengers
+
 def main() -> None:
     insert_workday_log()
     combis_db = select_combis()
     combis = spawn_combis(combis_db)
     get_location_outta_polygon()
 
-    passengers = []
+    passengers = load_waiting_passengers()
 
     while True:
 

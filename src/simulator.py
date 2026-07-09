@@ -14,8 +14,9 @@ class Passenger:
                  origin: tuple[float, float],
                  destination: tuple[float, float],
                  route_id: int,
-                 direction: int):
-        self.id: UUID = uuid4()
+                 direction: int,
+                 id: UUID | None = None):
+        self.id: UUID = id or uuid4()
         self.position  = origin
         self.destination = destination
         self.route_id = route_id
