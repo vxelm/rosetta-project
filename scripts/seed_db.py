@@ -95,19 +95,10 @@ def insert_combi(num_combis: int) -> None:
             session.add(combi)
         session.commit()
 
-
-def insert_workday(num_combis: int) -> None:
-    with get_session() as session:
-        for id in range(num_combis):
-            workday = WorkDay(id_combi=id, id_route=0)
-            session.add(workday)
-        session.commit()
-
 def main() -> None:
     wkt_polygon = buffer_generator(WAYPOINTS)
     insert_route(wkt_polygon)
     insert_combi(NUM_COMBIS)
-    insert_workday(NUM_COMBIS)
 
 if __name__ == '__main__':
     main()
