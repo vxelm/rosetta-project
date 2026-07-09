@@ -56,12 +56,15 @@ def orchestrador(combi_list: list[Combi]) -> None:
         snapshots.append(combi.snapshot())
     persist(snapshots)
 
-def insert_workday_log(combi_list: list[Combi]) -> None:
+def insert_workday_log() -> None:
+    utc_today = datetime.now(timezone.utc).date()
     with get_session() as session:
-        for combi in combi_list:
-            insert_stmt = """INSERT INTO Workday VALUES 
-                (:id_combi, 0, CURRENT_DATE) ON CONFLICT DO NOTHING"""
-            session.execute(text(insert_stmt), {"id_combi":combi.id_combi})
+        insert_stmt = """
+            INSERT INTO workday (id_combi, id_route, fecha)
+            SELECT id, 0, :today FROM combi
+            ON CONFLICT DO NOTHING;
+        """
+        session.execute(text(insert_stmt), {"today":utc_today})
         session.commit()
 
 def spawn_passengers(demand_params: dict,
@@ -130,9 +133,9 @@ def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> 
 
 
 def main() -> None:
+    insert_workday_log()
     combis_db = select_combis()
     combis = spawn_combis(combis_db)
-    insert_workday_log(combi_list=combis)
     get_location_outta_polygon()
 
     passengers = []
