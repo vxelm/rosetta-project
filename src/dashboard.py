@@ -130,7 +130,7 @@ def render_map():
 
     df["info"] = ("Combi " + df["id_combi"].astype(str) + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str))
 
-    passengers_df["info"] = "Ruta " + passengers_df["route_id"].astype(str) + "| Direccion: " + passengers_df["direction"].astype(str)
+    passengers_df["info"] = "Ruta " + passengers_df["route_id"].astype(str) + " | Direccion: " + passengers_df["direction"].astype(str)
 
     if st.session_state.view_state is None:
         st.session_state.view_state = pdk.ViewState(

@@ -86,8 +86,10 @@ class Combi:
 
         if (at_end and self._direction == 1) or (at_start and self._direction == -1):
             self._direction *= -1
-
-        next_index = self._current_index + self._direction
+            next_index = self._current_index
+        else:
+            next_index = self._current_index + self._direction
+            
         n_position = self.route_linestring[next_index]
         self.position = n_position
         self._current_index = next_index
