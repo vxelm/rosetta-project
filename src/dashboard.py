@@ -225,12 +225,18 @@ def render_map():
             st.warning("No data available.")
             return
 
-    st.pydeck_chart(pdk.Deck(
+    deck = st.pydeck_chart(pdk.Deck(
         map_style="dark",
         layers=layers,
         tooltip={"text": "{info}"},
         initial_view_state=st.session_state.view_state,
     ))
+
+    if st.session_state.view == "Detalle":
+        event = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object")
+        capture_selection(event=event)
+    else:
+        st.pydeck_chart(deck)
 
 
 def main():
