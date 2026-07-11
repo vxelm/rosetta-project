@@ -114,17 +114,19 @@ def render_metrics():
 
 
 def _road_layer() -> pdk.Layer:
-    road_df = pd.DataFrame([{"path": [[lng, lat] for lat, lng in WAYPOINTS]}])
+    """Retorna la ruta descrita por el Dataframe"""
+    road_df = pd.DataFrame([{"road": [[lng, lat] for lat, lng in WAYPOINTS]}])
     return pdk.Layer(
         "PathLayer",
         data=road_df,
-        get_path="path",
+        get_path="road",
         get_width=3,
         get_color=[255, 0, 0],
     )
 
 
 def _daily_records_layers() -> list:
+    """Retorna los registros de origen y destino para la vista Registros del Dia"""
     logs_df = get_origin_dest()
     layers = [_road_layer()]
     if not logs_df.empty:
@@ -148,6 +150,7 @@ def _daily_records_layers() -> list:
 
 
 def _live_layers() -> list:
+    """Retorna la posicion de las combis y los pasajeors"""
     locations = get_latest_locations()
     if not locations:
         return []
@@ -164,6 +167,7 @@ def _live_layers() -> list:
     combi_icon = pdk.Layer(
         "IconLayer",
         data=df,
+        id="combis",
         get_position=["lon", "lat"],
         get_angle="heading",
         get_icon="icon_data",
@@ -186,6 +190,7 @@ def _live_layers() -> list:
         layers.append(pdk.Layer(
             "ScatterplotLayer",
             data=passengers_df,
+            id="waiting"
             get_position=["lon", "lat"],
             get_radius=20,
             get_fill_color=[67, 229, 116],
@@ -193,6 +198,14 @@ def _live_layers() -> list:
         ))
 
     return layers
+
+
+def capture_selection(event) -> None:
+    objs = event.selection.get("objects", {}) if event.selection else {}
+    if objs.get("combis"):
+        st.session_state.selected = ("combi", objs["combis"][0]["id_combi"])
+    elif objs.get("waiting"):
+        st.session_state.selected = ("passenger", objs["waiting"][0]["id_passenger"])
 
 
 @st.fragment(run_every=5)
@@ -223,7 +236,7 @@ def render_map():
 def main():
     st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
     apply_styles()
-    st.title("Latest Combi Locations")
+    st.title("Rosetta Project")
 
     if "view_state" not in st.session_state:
         st.session_state.view_state = None
