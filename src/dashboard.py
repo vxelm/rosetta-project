@@ -148,7 +148,36 @@ def get_detail_data(selection) -> pd.DataFrame | None:
         details = session.execute(text(selection_query), {"id": selection[1]}).fetchall()
         return pd.DataFrame(details, columns=columns)
 
+def get_formated_time(df: pd.Series) -> str:
+    td = df.loc[0]
+    minutos = int(td.total_seconds() // 60) if td is not None else 0
+    tiempo = f"{minutos//60}h {minutos%60}min"
+    return tiempo
 
+
+def _details_layer(selection) -> None:
+    st.subheader("Detalles")
+    
+    details = get_detail_data(selection)
+
+    try:
+        if selection[0] == "combi":
+            working_time = get_formated_time(details["tiempo_trabajando"])
+            st.metric("ID de la combi: ", selection[1])
+            st.metric("Pasajeros que ha transportado: ", details["abordajes"].loc[0])
+            st.metric("Ingresos de hoy: ", f"${round(details["abordajes"].loc[0]) * TARIFA:,}")
+            st.metric("Tiempo trabajado hoy: ", working_time)
+
+        else:
+            waiting_time = get_formated_time(details["lleva_esperando"])
+            st.metric("ID del pasajero: ", selection[1])
+            st.metric("Origen: ", f"Lat: {details["origin_lat"].loc[0]}) Lon: {details["origin_lon"].loc[0]}")
+            st.metric("Destino: ", f"Lat: {details["dest_lat"].loc[0]}), Lon: {details["dest_lon"].loc[0]}")
+            st.metric("Ruta a abordar: ", details["route_id"].loc[0])
+            st.metric("Tiempo esperando: ", waiting_time)
+
+    except (AttributeError, KeyError, TypeError):
+        st.info("Haz click sobre una combi o pasajero")
 
 
 def _road_layer() -> pdk.Layer:
