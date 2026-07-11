@@ -150,6 +150,8 @@ def get_detail_data(selection) -> pd.DataFrame | None:
 
 def get_formated_time(df: pd.Series) -> str:
     td = df.loc[0]
+    if pd.isna(td):
+        return "0h 0min"
     minutos = int(td.total_seconds() // 60) if td is not None else 0
     tiempo = f"{minutos//60}h {minutos%60}min"
     return tiempo
@@ -171,8 +173,8 @@ def _details_layer(selection) -> None:
         else:
             waiting_time = get_formated_time(details["lleva_esperando"])
             st.metric("ID del pasajero: ", selection[1])
-            st.metric("Origen: ", f"Lat: {details["origin_lat"].loc[0]}) Lon: {details["origin_lon"].loc[0]}")
-            st.metric("Destino: ", f"Lat: {details["dest_lat"].loc[0]}), Lon: {details["dest_lon"].loc[0]}")
+            st.metric("Origen: ", f"Lat: {details["origin_lat"].loc[0]} Lon: {details["origin_lon"].loc[0]}")
+            st.metric("Destino: ", f"Lat: {details["dest_lat"].loc[0]}, Lon: {details["dest_lon"].loc[0]}")
             st.metric("Ruta a abordar: ", details["route_id"].loc[0])
             st.metric("Tiempo esperando: ", waiting_time)
 
@@ -315,12 +317,6 @@ def render_map():
         tooltip={"text": "{info}"},
         initial_view_state=st.session_state.view_state,
     )
-
-    if st.session_state.view == "Detalle":
-        event = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object")
-        capture_selection(event=event)
-    else:
-        st.pydeck_chart(deck)
 
 
 def main():
