@@ -247,6 +247,9 @@ def main():
     if "view_state" not in st.session_state:
         st.session_state.view_state = None
 
+    if "selected" not in st.session_state:
+        st.session_state.selected = None
+
     st.pills(
         "Vista",
         ["KPIs", "Detalle", "Registros del dia"],
@@ -261,7 +264,10 @@ def main():
         render_map()
 
     with col_metrics:
-        render_metrics()
+        if st.session_state.view == "Detalle":
+            _detail_layer()
+        else:
+            render_metrics()
 
 
 if __name__ == "__main__":
