@@ -113,6 +113,44 @@ def render_metrics():
     st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
 
 
+def get_detail_data(selection) -> pd.DataFrame | None:
+    if selection is None:
+        return None
+    if selection[0] == "combi":
+        selection_query = """
+                SELECT 
+                    (SELECT COUNT(*)
+                    FROM passenger_events
+                    WHERE id_combi = :id AND state = 'ON_BOARD'
+                    AND DATE(timestamp) = CURRENT_DATE) AS abordajes,
+
+                    (SELECT NOW() - MIN(timestamp)
+                    FROM telemetry
+                    WHERE id_combi = :id
+                    AND DATE(timestamp) = CURRENT_DATE) AS tiempo_trabajando
+        """
+        columns = ["abordajes", "tiempo_trabajando"]
+        
+    elif selection[0] == "passenger":
+        selection_query = """
+                SELECT
+                    p.route_id,
+                    ST_Y(p.origin) AS origin_lat,  ST_X(p.origin) AS origin_lon,
+                    ST_Y(p.destination) AS dest_lat, ST_X(p.destination) AS dest_lon,
+                    NOW() - e.timestamp AS lleva_esperando
+                FROM passengers p
+                JOIN passenger_events e ON e.id_passenger = p.id AND e.state = 'WAITING'
+                WHERE p.id = :id
+        """
+        columns = ["route_id", "origin_lat", "origin_lon", "dest_lat", "dest_lon", "lleva_esperando"]
+    
+    with get_session() as session:
+        details = session.execute(text(selection_query), {"id": selection[1]}).fetchall()
+        return pd.DataFrame(details, columns=columns)
+
+
+
+
 def _road_layer() -> pdk.Layer:
     """Retorna la ruta descrita por el Dataframe"""
     road_df = pd.DataFrame([{"road": [[lng, lat] for lat, lng in WAYPOINTS]}])
@@ -190,7 +228,7 @@ def _live_layers() -> list:
         layers.append(pdk.Layer(
             "ScatterplotLayer",
             data=passengers_df,
-            id="waiting"
+            id="waiting",
             get_position=["lon", "lat"],
             get_radius=20,
             get_fill_color=[67, 229, 116],
@@ -206,6 +244,23 @@ def capture_selection(event) -> None:
         st.session_state.selected = ("combi", objs["combis"][0]["id_combi"])
     elif objs.get("waiting"):
         st.session_state.selected = ("passenger", objs["waiting"][0]["id_passenger"])
+
+def render_details_map():
+    
+    if st.session_state.view_state is None:
+        st.session_state.view_state = pdk.ViewState(
+            latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
+            longitude=sum(w[1] for w in WAYPOINTS) / len(WAYPOINTS),
+            zoom=13,
+        )
+    layers = _live_layers()
+    if not layers:
+        st.warning("No data available."); return
+    deck = pdk.Deck(map_style="dark", layers=layers,
+                    tooltip={"text": "{info}"},
+                    initial_view_state=st.session_state.view_state)
+    event = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object", key="detail_map")
+    capture_selection(event)
 
 
 @st.fragment(run_every=5)
@@ -225,12 +280,12 @@ def render_map():
             st.warning("No data available.")
             return
 
-    deck = st.pydeck_chart(pdk.Deck(
+    deck = pdk.Deck(
         map_style="dark",
         layers=layers,
         tooltip={"text": "{info}"},
         initial_view_state=st.session_state.view_state,
-    ))
+    )
 
     if st.session_state.view == "Detalle":
         event = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object")
@@ -261,11 +316,14 @@ def main():
     col_map, col_metrics = st.columns([3, 1])
 
     with col_map:
-        render_map()
+        if st.session_state.view == "Detalle":
+            render_details_map()
+        else:
+            render_map()
 
     with col_metrics:
         if st.session_state.view == "Detalle":
-            _detail_layer()
+            _details_layer(st.session_state.selected)
         else:
             render_metrics()
 
