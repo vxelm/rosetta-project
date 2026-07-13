@@ -283,23 +283,6 @@ def capture_selection(event) -> None:
         st.session_state.selected = None
 
 
-def render_details_map():
-    if st.session_state.view_state is None:
-        st.session_state.view_state = pdk.ViewState(
-            latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
-            longitude=sum(w[1] for w in WAYPOINTS) / len(WAYPOINTS),
-            zoom=13,
-        )
-    layers = _live_layers()
-    if not layers:
-        st.warning("No data available."); return
-    deck = pdk.Deck(map_style="dark", layers=layers,
-                    tooltip={"text": "{info}"},
-                    initial_view_state=st.session_state.view_state)
-    event = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object", key="detail_map")
-    capture_selection(event)
-
-
 @st.fragment(run_every=5)
 def render_view():
     if st.session_state.view_state is None:
