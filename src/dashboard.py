@@ -148,8 +148,7 @@ def get_metrics_data():
     return deviations_result, active_combis_result, delta_passengers_result
 
 
-@st.fragment(run_every=30)
-def render_metrics():
+def render_kpis_body():
     st.subheader("KPIs")
 
     deviations_result, active_combis_result, delta_passengers_result = get_metrics_data()
@@ -162,7 +161,7 @@ def render_metrics():
     st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
 
 
-def _details_layer(selection) -> None:
+def render_details_body(selection) -> None:
     st.subheader("Detalles")
     
     details = get_detail_data(selection)
@@ -280,6 +279,8 @@ def capture_selection(event) -> None:
         st.session_state.selected = ("combi", objs["combis"][0]["id_combi"])
     elif objs.get("waiting"):
         st.session_state.selected = ("passenger", objs["waiting"][0]["id_passenger"])
+    else:
+        st.session_state.selected = None
 
 
 def render_details_map():
@@ -300,7 +301,7 @@ def render_details_map():
 
 
 @st.fragment(run_every=5)
-def render_map():
+def render_view():
     if st.session_state.view_state is None:
         st.session_state.view_state = pdk.ViewState(
             latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
@@ -308,23 +309,38 @@ def render_map():
             zoom=13,
         )
 
-    if st.session_state.view == "Registros del dia":
-        layers = _daily_records_layers()
-    else:
-        layers = _live_layers()
+    es_registros = st.session_state.view == "Registros del dia"
+    col_map, col_panel = st.columns([3, 1])
+
+    with col_map:
+        layers = _daily_records_layers() if es_registros else _live_layers()
+
         if not layers:
-            st.warning("No data available.")
-            return
+            st.warning("No data available."); return
+        
+        deck = pdk.Deck(
+            map_style="dark",
+            layers=layers,
+            tooltip={"text":"{info}"},
+            initial_view_state=st.session_state.view_state
+        )
 
-    deck = pdk.Deck(
-        map_style="dark",
-        layers=layers,
-        tooltip={"text": "{info}"},
-        initial_view_state=st.session_state.view_state,
-    )
+        if es_registros:
+            st.pydeck_chart(deck)
+        
+        else:
+            event = st.pydeck_chart(deck, on_select="rerun",
+                                    selection_mode="single-object", key="live_map")
+            capture_selection(event)
 
-    st.pydeck_chart(deck)
-    
+    with col_panel:
+        if es_registros:
+            st.subheader("Registros del dia")
+        elif st.session_state.selected is None:
+            render_kpis_body()
+        else:
+            render_details_body(st.session_state.selected)
+
 
 def main():
     st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
@@ -333,32 +349,18 @@ def main():
 
     if "view_state" not in st.session_state:
         st.session_state.view_state = None
-
     if "selected" not in st.session_state:
         st.session_state.selected = None
 
     st.pills(
         "Vista",
-        ["KPIs", "Detalle", "Registros del dia"],
-        default="KPIs",
+        ["En vivo", "Registros del dia"],
+        default="En vivo",
         key="view",
         label_visibility="collapsed",
     )
 
-    col_map, col_metrics = st.columns([3, 1])
-
-    with col_map:
-        if st.session_state.view == "Detalle":
-            render_details_map()
-        else:
-            render_map()
-
-    with col_metrics:
-        if st.session_state.view == "Detalle":
-            _details_layer(st.session_state.selected)
-        else:
-            render_metrics()
-
+    render_view()
 
 if __name__ == "__main__":
     main()
