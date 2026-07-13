@@ -222,22 +222,19 @@ def _daily_records_layers() -> list:
     return layers
 
 
-def _live_layers() -> list:
-    """Retorna la posicion de las combis y los pasajeors"""
-    locations = get_latest_locations()
-    if not locations:
-        return []
-
+def build_combi_layer(locations: list) -> pdk.Layer:
     df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat", "heading", "passengers"])
+
     df["icon_data"] = [
         {"url": ICON_URL, "width": 72, "height": 72, "anchorY": 36, "mask": False}
     ] * len(df)
+
     df["info"] = (
         "Combi " + df["id_combi"].astype(str)
         + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str)
     )
 
-    combi_icon = pdk.Layer(
+    return pdk.Layer(
         "IconLayer",
         data=df,
         id="combis",
@@ -248,27 +245,42 @@ def _live_layers() -> list:
         size_scale=1,
         pickable=True,
     )
-    layers = [_road_layer(), combi_icon]
 
+
+def build_passengers_layer(passengers: list) -> pdk.Layer:
     passengers_df = pd.DataFrame(
-        get_waiting_passengers(),
+        passengers,
         columns=["id_passenger", "lon", "lat", "route_id", "direction"],
     ).dropna(subset=["lon", "lat"])
 
-    if not passengers_df.empty:
-        passengers_df["info"] = (
-            "Ruta " + passengers_df["route_id"].astype(str)
-            + " | Direccion: " + passengers_df["direction"].astype(str)
-        )
-        layers.append(pdk.Layer(
-            "ScatterplotLayer",
-            data=passengers_df,
-            id="waiting",
-            get_position=["lon", "lat"],
-            get_radius=20,
-            get_fill_color=[67, 229, 116],
-            pickable=True,
-        ))
+    passengers_df["info"] = (
+        "Ruta " + passengers_df["route_id"].astype(str)
+        + " | Direccion: " + passengers_df["direction"].astype(str)
+    )
+
+    return pdk.Layer(
+        "ScatterplotLayer",
+        data=passengers_df,
+        id="waiting",
+        get_position=["lon", "lat"],
+        get_radius=20,
+        get_fill_color=[67, 229, 116],
+        pickable=True,
+    )
+
+
+def _live_layers() -> list:
+    layers = [_road_layer()]
+
+    locations = get_latest_locations()
+    if locations:
+        combi_layer = build_combi_layer(locations)
+        layers.append(combi_layer)
+    
+    waiting_passengers = get_waiting_passengers()    
+    if waiting_passengers:
+        passengers_layer = build_passengers_layer(waiting_passengers)
+        layers.append(passengers_layer)
 
     return layers
 
@@ -344,6 +356,7 @@ def main():
     )
 
     render_view()
+
 
 if __name__ == "__main__":
     main()
