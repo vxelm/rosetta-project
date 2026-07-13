@@ -74,8 +74,6 @@ def get_icon_url(path: str) -> str:
     return f"data:image/png;base64,{encoded}"
 
 ICON_URL = get_icon_url("src/assets/icon_combi_back.png")
-
-
 def get_latest_locations() -> list:
     with get_session() as session:
         result = session.execute(text(LASTEST_LOCATION_STATEMENT))
@@ -97,20 +95,13 @@ def get_origin_dest() -> pd.DataFrame:
         )
 
 
-@st.fragment(run_every=30)
-def render_metrics():
-    st.subheader("KPIs")
-    with get_session() as session:
-        deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
-        active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
-        delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
-
-    if delta_passengers_result is None:
-        delta_passengers_result = 0
-
-    st.metric("Desviaciones de hoy: ", deviations_result)
-    st.metric("Combis activas (ultimos 5 min): ", active_combis_result)
-    st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
+def get_formated_time(df: pd.Series) -> str:
+    td = df.loc[0]
+    if pd.isna(td):
+        return "0h 0min"
+    minutos = int(td.total_seconds() // 60) if td is not None else 0
+    tiempo = f"{minutos//60}h {minutos%60}min"
+    return tiempo
 
 
 def get_detail_data(selection) -> pd.DataFrame | None:
@@ -147,14 +138,28 @@ def get_detail_data(selection) -> pd.DataFrame | None:
     with get_session() as session:
         details = session.execute(text(selection_query), {"id": selection[1]}).fetchall()
         return pd.DataFrame(details, columns=columns)
+    
 
-def get_formated_time(df: pd.Series) -> str:
-    td = df.loc[0]
-    if pd.isna(td):
-        return "0h 0min"
-    minutos = int(td.total_seconds() // 60) if td is not None else 0
-    tiempo = f"{minutos//60}h {minutos%60}min"
-    return tiempo
+def get_metrics_data():
+    with get_session() as session:
+        deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
+        active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
+        delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
+    return deviations_result, active_combis_result, delta_passengers_result
+
+
+@st.fragment(run_every=30)
+def render_metrics():
+    st.subheader("KPIs")
+
+    deviations_result, active_combis_result, delta_passengers_result = get_metrics_data()
+
+    if delta_passengers_result is None:
+        delta_passengers_result = 0
+
+    st.metric("Desviaciones de hoy: ", deviations_result)
+    st.metric("Combis activas (ultimos 5 min): ", active_combis_result)
+    st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
 
 
 def _details_layer(selection) -> None:
@@ -276,8 +281,8 @@ def capture_selection(event) -> None:
     elif objs.get("waiting"):
         st.session_state.selected = ("passenger", objs["waiting"][0]["id_passenger"])
 
+
 def render_details_map():
-    
     if st.session_state.view_state is None:
         st.session_state.view_state = pdk.ViewState(
             latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
@@ -318,6 +323,8 @@ def render_map():
         initial_view_state=st.session_state.view_state,
     )
 
+    st.pydeck_chart(deck)
+    
 
 def main():
     st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
