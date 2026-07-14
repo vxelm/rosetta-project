@@ -1,6 +1,6 @@
 # Project ROSETTA
 
-Sistema de telemetría en tiempo real para la gestión de flotas de transporte público urbano. Simula una flota de combis emitiendo datos GPS y de pasajeros, detecta desvíos de ruta y audita los ingresos de la operación.
+Sistema **end-to-end** de ingeniería de datos y telemetría en tiempo real para movilidad urbana. Simula una flota de combis que emite telemetría GPS y eventos de pasajeros, la procesa con PostgreSQL + PostGIS (geofencing), audita los ingresos de la operación y la visualiza en un dashboard en vivo. Traduce el caos del transporte público en inteligencia de negocio procesable.
 
 ---
 
@@ -53,10 +53,18 @@ uv run python -m scripts.seed_db
 **4. Ejecutar el simulador**
 
 ```bash
-uv run python src/main.py
+uv run python -m src.main
 ```
 
-El simulador correrá indefinidamente, emitiendo telemetría de 10 combis cada 3 segundos hacia PostgreSQL.
+El simulador correrá indefinidamente, emitiendo telemetría de 10 combis cada 3 segundos hacia PostgreSQL. Déjalo corriendo en una terminal aparte.
+
+**5. Abrir el dashboard** (Centro de Comando)
+
+```bash
+uv run streamlit run src/dashboard.py
+```
+
+Abre `http://localhost:8501` en el navegador: mapa en vivo de la flota, KPIs financieros y detección de desvíos de ruta.
 
 ---
 
@@ -64,6 +72,12 @@ El simulador correrá indefinidamente, emitiendo telemetría de 10 combis cada 3
 
 La documentación técnica completa está en [`docs/Rosetta-project/`](docs/Rosetta-project/):
 
-- `01 Project ROSETTA.md` — visión general y arquitectura
-- `02. PRD.md` — alcance y criterios de éxito
 - `00. Bitacora del Proyecto.md` — decisiones de diseño y estado de avance
+- `01 Project ROSETTA.md` — visión general y arquitectura
+- `02. Product Requirements Document (PRD).md` — alcance y criterios de éxito
+- `03. Estructura de proyecto.md` — organización de carpetas y módulos
+- `04. Datos Inmutables vs Volatiles por señal.md` — contrato de datos por señal
+- `05. Mejoras Pendientes y Conceptos a Estudiar.md` — deuda técnica y roadmap de aprendizaje
+- `06. Advertencias de Code Review.md` — hallazgos de code review
+- `07. API Reference - Simulador.md` — referencia de la API del simulador
+- `08. Reporte — Calibración de Demanda.md` — calibración del modelo de demanda D(t)
