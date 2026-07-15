@@ -77,7 +77,9 @@ La documentación técnica completa está en [`docs/Rosetta-project/`](docs/Rose
 - `02. Product Requirements Document (PRD).md` — alcance y criterios de éxito
 - `03. Estructura de proyecto.md` — organización de carpetas y módulos
 - `04. Datos Inmutables vs Volatiles por señal.md` — contrato de datos por señal
-- `05. Mejoras Pendientes y Conceptos a Estudiar.md` — deuda técnica y roadmap de aprendizaje
+- `05. Mejoras Pendientes.md` — deuda técnica y refactors pendientes
 - `06. Advertencias de Code Review.md` — hallazgos de code review
 - `07. API Reference - Simulador.md` — referencia de la API del simulador
 - `08. Reporte — Calibración de Demanda.md` — calibración del modelo de demanda D(t)
+- `09. Diseño — Despacho de Combis por Demanda.md` — diseño de la Fase 8 (base + despachador)
+- `10. Conceptos a Estudiar — Entrevista DE.md` — conceptos de entrevista anclados al proyecto
