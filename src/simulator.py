@@ -1,7 +1,7 @@
 import random
 import math
 from geopy.distance import geodesic
-from models.enums import PassengerState
+from models.enums import PassengerState, CombiState
 from uuid import UUID, uuid4
 
 
@@ -66,6 +66,7 @@ class Passenger:
 
 class Combi:
     MAX_PASSENGER_CAPACITY = 19
+    BASE_WAYPOINT_INDEX = 0
 
     def __init__(self, id_combi: int, position: tuple[float, float], route_linestring: list[tuple[float, float]], 
                  route_polygon: list[tuple[float, float]], route_id: int):
@@ -76,10 +77,16 @@ class Combi:
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
         self.route_id = route_id
-        self._direction = random.choice([-1,1])
+        self._direction = 1
         self._current_index = route_linestring.index(position)
         self.heading = 0
+        self._completed_rounds = 0
+        self._state = CombiState.AT_BASE
 
+    @property
+    def state(self) -> CombiState:
+        return self._state
+    
     def advance(self) -> None:
         """ Devuelve la siguiente posicion de la combi"""
         at_end = (self._current_index == len(self.route_linestring) -1)
@@ -142,3 +149,17 @@ class Combi:
             "passengers": self.passengers,
             "heading": self.heading,
         }
+    
+    def dispatch(self) -> None:
+        if self._state is CombiState.AT_BASE:
+            self._state = CombiState.IN_SERVICE
+            self._direction = 1
+            self._current_index = self.BASE_WAYPOINT_INDEX
+        else:
+            raise ValueError(f"No se puede despachar la combi {self.id_combi}: estado {self._state}")
+
+    def arrive_at_base(self) -> None:
+        if self._state is CombiState.IN_SERVICE:
+            self._state = CombiState.AT_BASE
+        else:
+            raise ValueError(f"No puede entrar a la base la combi {self.id_combi}: estado {self._state}")
