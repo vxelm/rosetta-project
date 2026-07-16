@@ -97,12 +97,14 @@ class Combi:
             next_index = self._current_index
         else:
             next_index = self._current_index + self._direction
-            
         n_position = self.route_linestring[next_index]
         self.position = n_position
         self._current_index = next_index
 
         self._calculate_heading()
+
+        if self._current_index == self.BASE_WAYPOINT_INDEX and self._direction == -1:
+            self._completed_rounds += 1
 
     def _calculate_heading(self) -> None:
         """Calcula el heading en grados (0-360) basado en el waypoint actual y el siguiente
