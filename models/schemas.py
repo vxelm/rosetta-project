@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 
-from sqlmodel import SQLModel, Field, Column
-from typing import Any
+from sqlmodel import SQLModel, Field, Column, BigInteger
+from typing import Any, Optional
 from models.enums import PassengerState
 
 from geoalchemy2 import Geometry
@@ -18,7 +18,11 @@ class WorkDay(SQLModel, table=True):
 
 
 class Telemetry(SQLModel, table=True):
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    #  Optional[int] y default = None en una PK es pq primero se debe crear el objeto, pero se delega su llenado a la DB.
+    id: Optional[int] = Field( 
+        default = None,
+        sa_column=Column(BigInteger(), primary_key=True)
+    )
     id_combi: int = Field(..., description="Unidad de transpote publico", foreign_key="combi.id")
     location: Any = Field(
         sa_column=Column(Geometry('POINT', srid=4326))
@@ -43,7 +47,7 @@ class Deviations(SQLModel, table=True):
     location: Any = Field(
         sa_column=Column(Geometry('POINT', srid=4326))
     )
-    id_telemetry: UUID = Field(foreign_key="telemetry.id")
+    id_telemetry: int = Field(foreign_key="telemetry.id")
 
 
 class Passengers(SQLModel, table=True):
