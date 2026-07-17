@@ -32,7 +32,7 @@ def get_engine() -> Engine:
         database=db
     )
 
-    return create_engine(url=url_db)
+    return create_engine(url=url_db, echo=True)
 
 engine = get_engine()
     
