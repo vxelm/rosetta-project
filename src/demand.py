@@ -17,7 +17,7 @@ def gaussian(A: float, mu: float, sigma: float, t: float) -> float:
     expresion = (-(t - mu)**2) / (2 * sigma**2)
     return A * math.exp(expresion)
 
-def demand(hour: float, demand_params: dict) -> float:
+def demand(hour: float, demand_params: dict = demand_params) -> float:
     result = 0.0
     for n in range(1,4):
         a = demand_params[f"A{n}"]

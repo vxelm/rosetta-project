@@ -22,10 +22,12 @@ class Passenger:
         self.state = PassengerState.WAITING
         self.combi = None
         self.direction = direction
+    
         
     def is_near(self, combi: "Combi") -> bool:
         distance = geodesic(self.position, combi.position).meters
         return (distance < self.PICKUP_RADIUS_METERS)
+
 
     def board(self, combi: "Combi") -> bool:
         is_waiting = self.state == PassengerState.WAITING
@@ -53,6 +55,7 @@ class Passenger:
             self.combi.alight_passenger()
             return True
         return False
+
 
     def snapshot(self) -> dict:
         return {

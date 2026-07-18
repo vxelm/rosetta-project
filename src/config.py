@@ -1,0 +1,2 @@
+MAX_LAMBDA = 2
+TICK_TIME = 3

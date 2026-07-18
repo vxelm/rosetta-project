@@ -15,7 +15,7 @@ from scripts.seed_db import WAYPOINTS
 from src.combi import Combi
 from src.passenger import Passenger
 
-MAX_LAMBDA = 2
+from config import MAX_LAMBDA, TICK_TIME
 
 def select_combis() -> list[tuple[CombiModel, int]]:
     utc_today = datetime.now(timezone.utc).date()
@@ -178,7 +178,7 @@ def main() -> None:
         passengers = orchestador_passengers(combis, passengers)
 
         orchestrador(combis)
-        time.sleep(3)
+        time.sleep(TICK_TIME)
 
 if __name__ == '__main__':
     main()
