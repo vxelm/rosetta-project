@@ -195,25 +195,27 @@ def _road_layer() -> pdk.Layer:
     )
 
 def build_daily_records_layer(locations: list) -> list[pdk.Layer]:
+    if not locations:
+        return []
+    
     layers = []
     logs_df = pd.DataFrame(locations, columns=["origin_lat", "origin_lon", "dest_lat", "dest_lon"])
-    if not logs_df.empty:
-        layers.append(pdk.Layer(
-            "ScatterplotLayer",
-            data=logs_df,
-            get_position=["origin_lon", "origin_lat"],
-            get_radius=20,
-            get_fill_color=[67, 229, 116],
-            pickable=True,
-        ))
-        layers.append(pdk.Layer(
-            "ScatterplotLayer",
-            data=logs_df,
-            get_position=["dest_lon", "dest_lat"],
-            get_radius=20,
-            get_fill_color=[255, 140, 0],
-            pickable=True,
-        ))
+    layers.append(pdk.Layer(
+        "ScatterplotLayer",
+        data=logs_df,
+        get_position=["origin_lon", "origin_lat"],
+        get_radius=20,
+        get_fill_color=[67, 229, 116],
+        pickable=True,
+    ))
+    layers.append(pdk.Layer(
+        "ScatterplotLayer",
+        data=logs_df,
+        get_position=["dest_lon", "dest_lat"],
+        get_radius=20,
+        get_fill_color=[255, 140, 0],
+        pickable=True,
+    ))
     return layers
 
 def _daily_records_layers() -> list[pdk.Layer]:
@@ -227,7 +229,10 @@ def _daily_records_layers() -> list[pdk.Layer]:
     return layers    
 
 
-def build_combi_layer(locations: list) -> pdk.Layer:
+def build_combi_layer(locations: list) -> list[pdk.Layer]:
+    if not locations:
+        return []
+    
     df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat", "heading", "passengers"])
 
     df["icon_data"] = [
@@ -239,7 +244,7 @@ def build_combi_layer(locations: list) -> pdk.Layer:
         + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str)
     )
 
-    return pdk.Layer(
+    return [pdk.Layer(
         "IconLayer",
         data=df,
         id="combis",
@@ -249,21 +254,24 @@ def build_combi_layer(locations: list) -> pdk.Layer:
         get_size=40,
         size_scale=1,
         pickable=True,
-    )
+    )]
 
 
-def build_passengers_layer(passengers: list) -> pdk.Layer:
+def build_passengers_layer(passengers: list) -> list[pdk.Layer]:
     passengers_df = pd.DataFrame(
         passengers,
         columns=["id_passenger", "lon", "lat", "route_id", "direction"],
     ).dropna(subset=["lon", "lat"])
+
+    if passengers_df.empty:
+        return []
 
     passengers_df["info"] = (
         "Ruta " + passengers_df["route_id"].astype(str)
         + " | Direccion: " + passengers_df["direction"].astype(str)
     )
 
-    return pdk.Layer(
+    return [pdk.Layer(
         "ScatterplotLayer",
         data=passengers_df,
         id="waiting",
@@ -271,21 +279,17 @@ def build_passengers_layer(passengers: list) -> pdk.Layer:
         get_radius=20,
         get_fill_color=[67, 229, 116],
         pickable=True,
-    )
+    )]
 
 
 def _live_layers() -> list:
     layers = [_road_layer()]
 
     locations = get_latest_locations()
-    if locations:
-        combi_layer = build_combi_layer(locations)
-        layers.append(combi_layer)
+    layers.extend(build_combi_layer(locations))
     
     waiting_passengers = get_waiting_passengers()    
-    if waiting_passengers:
-        passengers_layer = build_passengers_layer(waiting_passengers)
-        layers.append(passengers_layer)
+    layers.extend(build_passengers_layer(waiting_passengers))
 
     return layers
 
