@@ -17,16 +17,17 @@ class Combi:
         self.route_linestring = route_linestring
         self.route_polygon = route_polygon
         self.route_id = route_id
+        self.heading = 0
         self._direction = 1
         self._current_index = route_linestring.index(position)
-        self.heading = 0
         self._completed_rounds = 0
         self._state = CombiState.AT_BASE
 
     @property
     def state(self) -> CombiState:
         return self._state
-    
+
+
     def advance(self) -> None:
         """ Devuelve la siguiente posicion de la combi"""
         at_end = (self._current_index == len(self.route_linestring) -1)
@@ -45,6 +46,7 @@ class Combi:
 
         if self._current_index == self.BASE_WAYPOINT_INDEX and self._direction == -1:
             self._completed_rounds += 1
+
 
     def _calculate_heading(self) -> None:
         """Calcula el heading en grados (0-360) basado en el waypoint actual y el siguiente
@@ -65,22 +67,27 @@ class Combi:
         new_position = (self.position[0] + lat_offset, self.position[1] + long_offset)
         self.position = new_position
 
+
     def inject_chaos(self) -> None:
         chaos_p = random.random()
         if chaos_p < 0.01:
             self.inject_route_deviation()
 
+
     def has_capacity(self) -> bool:
         """Returns True if the combi has at least one available seat."""
         return self.passengers < self.MAX_PASSENGER_CAPACITY
+
 
     def board_passenger(self) -> None:
         """Increments self.passengers by 1."""
         self.passengers = min(self.passengers + 1, self.MAX_PASSENGER_CAPACITY)
 
+
     def alight_passenger(self) -> None:
         """Decrements self.passengers by 1."""
         self.passengers = max(0, self.passengers - 1)
+
 
     def snapshot(self) -> dict:
         """Devuelve el estado actual de la combi como dict"""
@@ -91,7 +98,8 @@ class Combi:
             "passengers": self.passengers,
             "heading": self.heading,
         }
-    
+
+
     def dispatch(self) -> None:
         if self._state is CombiState.AT_BASE:
             self._state = CombiState.IN_SERVICE
@@ -100,8 +108,18 @@ class Combi:
         else:
             raise ValueError(f"No se puede despachar la combi {self.id_combi}: estado {self._state}")
 
+
     def arrive_at_base(self) -> None:
         if self._state is CombiState.IN_SERVICE:
             self._state = CombiState.AT_BASE
         else:
             raise ValueError(f"No puede entrar a la base la combi {self.id_combi}: estado {self._state}")
+
+
+    def has_returned_to_base(self) -> bool:
+        at_base = self._current_index == self.BASE_WAYPOINT_INDEX
+        going_back = self._direction == -1
+        in_service = self.state == CombiState.IN_SERVICE
+
+        return at_base and going_back and in_service
+
