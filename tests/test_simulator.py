@@ -1,5 +1,5 @@
 import pytest
-from src.simulator import Combi
+from src.combi import Combi
 
 
 WAYPOINTS_TEST = [
@@ -18,7 +18,8 @@ def combi_inicio() -> Combi:
         id_combi=1,
         position=WAYPOINTS_TEST[0],
         route_linestring=WAYPOINTS_TEST,
-        route_polygon=[]
+        route_polygon=[],
+        route_id=0
     )
     combi._direction = 1
     combi._current_index = 0
@@ -32,7 +33,8 @@ def combi_final() -> Combi:
         id_combi=1,
         position=WAYPOINTS_TEST[-1],
         route_linestring=WAYPOINTS_TEST,
-        route_polygon=[]
+        route_polygon=[],
+        route_id=0
     )
     combi._direction = 1
     combi._current_index = len(WAYPOINTS_TEST) - 1

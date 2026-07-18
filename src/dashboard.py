@@ -101,7 +101,7 @@ def get_formated_time(df: pd.Series) -> str:
     return tiempo
 
 
-def get_detail_data(selection) -> pd.DataFrame | None:
+def get_details_data(selection) -> pd.DataFrame | None:
     if selection is None:
         return None
     if selection[0] == "combi":
@@ -161,7 +161,7 @@ def render_kpis_body():
 def render_details_body(selection) -> None:
     st.subheader("Detalles")
     
-    details = get_detail_data(selection)
+    details = get_details_data(selection)
 
     try:
         if selection[0] == "combi":
