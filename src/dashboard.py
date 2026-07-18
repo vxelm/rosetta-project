@@ -86,13 +86,10 @@ def get_waiting_passengers() -> list:
         return result.fetchall()
 
 
-def get_origin_dest() -> pd.DataFrame:
+def get_origin_dest() -> list:
     with get_session() as session:
         result = session.execute(text(SELECT_ORIGIN_DESTINATION))
-        return pd.DataFrame(
-            result.fetchall(),
-            columns=["origin_lat", "origin_lon", "dest_lat", "dest_lon"],
-        )
+        return result.fetchall()          
 
 
 def get_formated_time(df: pd.Series) -> str:
@@ -197,11 +194,9 @@ def _road_layer() -> pdk.Layer:
         get_color=[255, 0, 0],
     )
 
-
-def _daily_records_layers() -> list:
-    """Retorna los registros de origen y destino para la vista Registros del Dia"""
-    logs_df = get_origin_dest()
-    layers = [_road_layer()]
+def build_daily_records_layer(locations: list) -> list[pdk.Layer]:
+    layers = []
+    logs_df = pd.DataFrame(locations, columns=["origin_lat", "origin_lon", "dest_lat", "dest_lon"])
     if not logs_df.empty:
         layers.append(pdk.Layer(
             "ScatterplotLayer",
@@ -220,6 +215,16 @@ def _daily_records_layers() -> list:
             pickable=True,
         ))
     return layers
+
+def _daily_records_layers() -> list[pdk.Layer]:
+    """Retorna los registros de origen y destino para la vista Registros del Dia"""
+    layers = [_road_layer()]
+    daily_locations = get_origin_dest()
+    daily_layer = build_daily_records_layer(daily_locations)
+
+    layers.extend(daily_layer)
+
+    return layers    
 
 
 def build_combi_layer(locations: list) -> pdk.Layer:
