@@ -7,6 +7,8 @@ from typing import Generator
 from sqlalchemy import Engine
 from sqlalchemy.engine import URL
 
+from config import ECHO_LOGGING_ENGINE
+
 load_dotenv()
 
 def credentials_validation() -> None:
@@ -32,7 +34,7 @@ def get_engine() -> Engine:
         database=db
     )
 
-    return create_engine(url=url_db, echo=True)
+    return create_engine(url=url_db)
 
 engine = get_engine()
     

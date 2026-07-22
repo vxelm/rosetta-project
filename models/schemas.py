@@ -6,6 +6,7 @@ from models.enums import PassengerState
 
 from geoalchemy2 import Geometry
 from uuid import UUID, uuid4
+from src.config import MAX_PASSENGER_CAPACITY
 
 class Combi(SQLModel, table=True):
     id: int = Field(..., ge=0, primary_key=True)
@@ -27,7 +28,7 @@ class Telemetry(SQLModel, table=True):
     location: Any = Field(
         sa_column=Column(Geometry('POINT', srid=4326))
     )
-    passengers: int = Field(..., ge=0, le=19)
+    passengers: int = Field(..., ge=0, le=MAX_PASSENGER_CAPACITY)
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     heading: int = Field(..., ge=0, le=359, description="Compass sensor")
 

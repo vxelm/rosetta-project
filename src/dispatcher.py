@@ -1,10 +1,7 @@
 from collections import deque
 from src.combi import Combi
 from src.demand import demand
-from src.config import MAX_LAMBDA, TICK_TIME
-
-MAX_PASSENGER_CAPACITY = 19
-
+from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS, MAX_PASSENGER_CAPACITY
 
 class Dispatcher:
 
@@ -18,8 +15,8 @@ class Dispatcher:
         self.load_factor = load_factor
 
     def _current_headway(self, hour: int) -> float:
-        ticks_per_hour = 3600 / TICK_TIME
-        expected_passengers_per_hour = MAX_LAMBDA * demand(hour) * ticks_per_hour
+        ticks_per_hour = 3600 / TICK_SECONDS
+        expected_passengers_per_hour = MAX_ARRIVAL_RATE * demand(hour) * ticks_per_hour
         departures_per_hour = expected_passengers_per_hour / (MAX_PASSENGER_CAPACITY * self.load_factor)
 
         if departures_per_hour == 0:

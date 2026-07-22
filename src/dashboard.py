@@ -6,6 +6,7 @@ from sqlalchemy import text
 from src.db import get_session
 from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
+from src.config import MAX_PASSENGER_CAPACITY
 
 
 LASTEST_LOCATION_STATEMENT = """
@@ -64,7 +65,6 @@ SELECT_ORIGIN_DESTINATION = """
 """
 
 TARIFA = 14  # tarifa fija por pasajero
-MAX_NUM_PASSENGERS = 19
 
 
 @st.cache_data
@@ -241,7 +241,7 @@ def build_combi_layer(locations: list) -> list[pdk.Layer]:
 
     df["info"] = (
         "Combi " + df["id_combi"].astype(str)
-        + " | Asientos disp: " + (MAX_NUM_PASSENGERS - df["passengers"]).astype(str)
+        + " | Asientos disp: " + (MAX_PASSENGER_CAPACITY - df["passengers"]).astype(str)
     )
 
     return [pdk.Layer(

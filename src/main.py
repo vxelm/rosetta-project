@@ -15,7 +15,7 @@ from scripts.seed_db import WAYPOINTS
 from src.combi import Combi
 from src.passenger import Passenger
 
-from src.config import MAX_LAMBDA, TICK_TIME
+from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS
 
 def select_combis() -> list[tuple[CombiModel, int]]:
     utc_today = datetime.now(timezone.utc).date()
@@ -73,7 +73,7 @@ def spawn_passengers(demand_params: dict,
                      route_id: int) -> list[Passenger]:
     now = datetime.now()
     hour = now.hour + now.minute / 60
-    lam = MAX_LAMBDA * demand(hour=hour, demand_params=demand_params)
+    lam = MAX_ARRIVAL_RATE * demand(hour=hour, demand_params=demand_params)
     n = np.random.poisson(lam)
     passenger_list = []
     for _ in range(n):
@@ -108,7 +108,7 @@ def persist_passenger_events(events: list[dict]) -> None:
             session.add(event)
         session.commit()
 
-def orchestador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
+def orchestrador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
     events = []
     for combi in combis:
         for passenger in passengers:
@@ -175,10 +175,10 @@ def main() -> None:
         spawn_events = [{'id_passenger': p.id, 'state': p.state, 'id_combi': None} for p in nuevos_passengers]
         persist_passenger_events(spawn_events)
         passengers = passengers + nuevos_passengers
-        passengers = orchestador_passengers(combis, passengers)
+        passengers = orchestrador_passengers(combis, passengers)
 
         orchestrador(combis)
-        time.sleep(TICK_TIME)
+        time.sleep(TICK_SECONDS)
 
 if __name__ == '__main__':
     main()

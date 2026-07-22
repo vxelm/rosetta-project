@@ -2,10 +2,10 @@ import math
 import random
 
 from models.enums import CombiState
+from src.config import MAX_PASSENGER_CAPACITY
 
 
 class Combi:
-    MAX_PASSENGER_CAPACITY = 19
     BASE_WAYPOINT_INDEX = 0
 
     def __init__(self, id_combi: int, position: tuple[float, float], route_linestring: list[tuple[float, float]], 
@@ -76,12 +76,12 @@ class Combi:
 
     def has_capacity(self) -> bool:
         """Returns True if the combi has at least one available seat."""
-        return self.passengers < self.MAX_PASSENGER_CAPACITY
+        return self.passengers < MAX_PASSENGER_CAPACITY
 
 
     def board_passenger(self) -> None:
         """Increments self.passengers by 1."""
-        self.passengers = min(self.passengers + 1, self.MAX_PASSENGER_CAPACITY)
+        self.passengers = min(self.passengers + 1, MAX_PASSENGER_CAPACITY)
 
 
     def alight_passenger(self) -> None:
