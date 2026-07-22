@@ -2,8 +2,8 @@ from sqlmodel import SQLModel
 
 from shapely import LineString
 
-from src.db import engine, get_session
-from models.schemas import Combi, Route, WorkDay
+from src.db import get_session
+from models.schemas import Combi, Route
 
 WAYPOINTS = [
     (19.443969, -99.268095),

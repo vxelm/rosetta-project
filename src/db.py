@@ -7,8 +7,6 @@ from typing import Generator
 from sqlalchemy import Engine
 from sqlalchemy.engine import URL
 
-from config import ECHO_LOGGING_ENGINE
-
 load_dotenv()
 
 def credentials_validation() -> None:
@@ -17,7 +15,13 @@ def credentials_validation() -> None:
     if missing:
         raise RuntimeError(f"Variable de entorno faltante: {missing}")
 
+
+engine = None
 def get_engine() -> Engine:
+    global engine
+    if engine is not None:
+        return engine
+    
     credentials_validation()
     user = os.environ["POSTGRES_USER"]
     passwd = os.environ["POSTGRES_PASSWORD"]
@@ -34,11 +38,11 @@ def get_engine() -> Engine:
         database=db
     )
 
-    return create_engine(url=url_db)
+    engine = create_engine(url=url_db)
+    return engine
 
-engine = get_engine()
     
 @contextmanager
 def get_session() -> Generator[Session, None, None]:
-    with Session(engine) as session:
+    with Session(get_engine()) as session:
         yield session
