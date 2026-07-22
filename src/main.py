@@ -15,7 +15,7 @@ from scripts.seed_db import WAYPOINTS
 from src.combi import Combi
 from src.passenger import Passenger
 
-from config import MAX_LAMBDA, TICK_TIME
+from src.config import MAX_LAMBDA, TICK_TIME
 
 def select_combis() -> list[tuple[CombiModel, int]]:
     utc_today = datetime.now(timezone.utc).date()
