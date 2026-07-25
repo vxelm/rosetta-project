@@ -31,7 +31,6 @@ def spawn_combis(combis_db: list[tuple[CombiModel, int]]) -> list[Combi]:
             id_combi=combi_db.id,
             position=WAYPOINTS[spawn_idx],
             route_linestring=WAYPOINTS,
-            route_polygon=[],
             route_id=route_id
         )
         combis.append(combi)

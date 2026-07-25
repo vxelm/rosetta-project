@@ -8,14 +8,12 @@ from src.config import MAX_PASSENGER_CAPACITY
 class Combi:
     BASE_WAYPOINT_INDEX = 0
 
-    def __init__(self, id_combi: int, position: tuple[float, float], route_linestring: list[tuple[float, float]], 
-                 route_polygon: list[tuple[float, float]], route_id: int):
+    def __init__(self, id_combi: int, position: tuple[float, float], route_linestring: list[tuple[float, float]], route_id: int):
         
         self.id_combi = id_combi
         self.passengers = 0
         self.position = position
         self.route_linestring = route_linestring
-        self.route_polygon = route_polygon
         self.route_id = route_id
         self.heading = 0
         self._direction = 1
@@ -29,7 +27,7 @@ class Combi:
 
 
     def advance(self) -> None:
-        """ Devuelve la siguiente posicion de la combi"""
+        """Returns the next position of the combi"""
         at_end = (self._current_index == len(self.route_linestring) -1)
         at_start = (self._current_index == 0)
 
@@ -49,9 +47,8 @@ class Combi:
 
 
     def _calculate_heading(self) -> None:
-        """Calcula el heading en grados (0-360) basado en el waypoint actual y el siguiente
-        en la dirección de movimiento. No recalcula en los extremos de la ruta para evitar
-        IndexError — conserva el último heading válido."""
+        """Calculate heading in degrees (0-360) based on the current waypoint and the next one in the motion direction.
+         Don't recalculate in the endpoints of the route to avoid IndexError; the last valid heading is kept."""
         at_extreme = self._current_index == 0 or self._current_index == len(self.route_linestring) - 1
         if at_extreme:
             return
@@ -90,7 +87,7 @@ class Combi:
 
 
     def snapshot(self) -> dict:
-        """Devuelve el estado actual de la combi como dict"""
+        """Returns the current state of the combi as dict"""
         return {
             "id_combi": self.id_combi,
             "lat": self.position[0],
