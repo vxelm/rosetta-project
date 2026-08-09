@@ -3,13 +3,14 @@ import pydeck as pdk
 import streamlit as st
 import base64
 from sqlalchemy import text
+from sqlmodel import Session
 from src.db import get_session
 from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
 from src.config import MAX_PASSENGER_CAPACITY
 
 
-LASTEST_LOCATION_STATEMENT = """
+LATEST_LOCATION_STATEMENT = """
 SELECT id_combi, lon, lat, heading, passengers
 FROM (
     SELECT id_combi, ST_X(location) AS lon, ST_Y(location) AS lat, heading, passengers,
@@ -41,7 +42,7 @@ WITH prev_pass AS (
 SELECT SUM(delta_pass) FROM prev_pass;
 """
 
-LASTEST_PASSENGER_LOCATION_STATEMENT = """
+LATEST_PASSENGER_LOCATION_STATEMENT = """
     SELECT p.id AS id_passenger,
             ST_X(p.origin) AS lon,
             ST_Y(p.origin) AS lat,
@@ -74,22 +75,19 @@ def get_icon_url(path: str) -> str:
     return f"data:image/png;base64,{encoded}"
 
 ICON_URL = get_icon_url("src/assets/icon_combi_back.png")
-def get_latest_locations() -> list:
-    with get_session() as session:
-        result = session.execute(text(LASTEST_LOCATION_STATEMENT))
-        return result.fetchall()
+def get_latest_locations(session: Session) -> list:
+    result = session.execute(text(LATEST_LOCATION_STATEMENT))
+    return result.fetchall()
 
 
-def get_waiting_passengers() -> list:
-    with get_session() as session:
-        result = session.execute(text(LASTEST_PASSENGER_LOCATION_STATEMENT))
-        return result.fetchall()
+def get_waiting_passengers(session: Session) -> list:
+    result = session.execute(text(LATEST_PASSENGER_LOCATION_STATEMENT))
+    return result.fetchall()
 
 
-def get_origin_dest() -> list:
-    with get_session() as session:
-        result = session.execute(text(SELECT_ORIGIN_DESTINATION))
-        return result.fetchall()          
+def get_origin_dest(session: Session) -> list:
+    result = session.execute(text(SELECT_ORIGIN_DESTINATION))
+    return result.fetchall()          
 
 
 def get_formated_time(df: pd.Series) -> str:
@@ -101,7 +99,7 @@ def get_formated_time(df: pd.Series) -> str:
     return tiempo
 
 
-def get_details_data(selection) -> pd.DataFrame | None:
+def get_details_data(session: Session, selection) -> pd.DataFrame | None:
     if selection is None:
         return None
     if selection[0] == "combi":
@@ -132,23 +130,21 @@ def get_details_data(selection) -> pd.DataFrame | None:
         """
         columns = ["route_id", "origin_lat", "origin_lon", "dest_lat", "dest_lon", "lleva_esperando"]
     
-    with get_session() as session:
-        details = session.execute(text(selection_query), {"id": selection[1]}).fetchall()
-        return pd.DataFrame(details, columns=columns)
+    details = session.execute(text(selection_query), {"id": selection[1]}).fetchall()
+    return pd.DataFrame(details, columns=columns)
     
 
-def get_metrics_data():
-    with get_session() as session:
-        deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
-        active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
-        delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
+def get_metrics_data(session: Session):
+    deviations_result = session.execute(text(TODAYS_DEVIATIONS_STATEMENT)).scalar()
+    active_combis_result = session.execute(text(ACTIVE_COMBIS_STATEMENT)).scalar()
+    delta_passengers_result = session.execute(text(DELTA_PASSENGERS_STATEMENT)).scalar()
     return deviations_result, active_combis_result, delta_passengers_result
 
 
-def render_kpis_body():
+def render_kpis_body(session: Session):
     st.subheader("KPIs")
 
-    deviations_result, active_combis_result, delta_passengers_result = get_metrics_data()
+    deviations_result, active_combis_result, delta_passengers_result = get_metrics_data(session)
 
     if delta_passengers_result is None:
         delta_passengers_result = 0
@@ -158,10 +154,10 @@ def render_kpis_body():
     st.metric("Ingresos de hoy: ", f"${round(delta_passengers_result) * TARIFA:,}")
 
 
-def render_details_body(selection) -> None:
+def render_details_body(session: Session, selection) -> None:
     st.subheader("Detalles")
     
-    details = get_details_data(selection)
+    details = get_details_data(session, selection)
 
     try:
         if selection[0] == "combi":
@@ -218,10 +214,10 @@ def build_daily_records_layer(locations: list) -> list[pdk.Layer]:
     ))
     return layers
 
-def _daily_records_layers() -> list[pdk.Layer]:
+def _daily_records_layers(session: Session) -> list[pdk.Layer]:
     """Retorna los registros de origen y destino para la vista Registros del Dia"""
     layers = [_road_layer()]
-    daily_locations = get_origin_dest()
+    daily_locations = get_origin_dest(session)
     daily_layer = build_daily_records_layer(daily_locations)
 
     layers.extend(daily_layer)
@@ -282,13 +278,13 @@ def build_passengers_layer(passengers: list) -> list[pdk.Layer]:
     )]
 
 
-def _live_layers() -> list:
+def _live_layers(session: Session) -> list:
     layers = [_road_layer()]
 
-    locations = get_latest_locations()
+    locations = get_latest_locations(session)
     layers.extend(build_combi_layer(locations))
     
-    waiting_passengers = get_waiting_passengers()    
+    waiting_passengers = get_waiting_passengers(session)
     layers.extend(build_passengers_layer(waiting_passengers))
 
     return layers
@@ -306,44 +302,45 @@ def capture_selection(event) -> None:
 
 @st.fragment(run_every=5)
 def render_view():
-    if st.session_state.view_state is None:
-        st.session_state.view_state = pdk.ViewState(
-            latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
-            longitude=sum(w[1] for w in WAYPOINTS) / len(WAYPOINTS),
-            zoom=13,
-        )
+    with get_session() as session:
+        if st.session_state.view_state is None:
+            st.session_state.view_state = pdk.ViewState(
+                latitude=sum(w[0] for w in WAYPOINTS) / len(WAYPOINTS),
+                longitude=sum(w[1] for w in WAYPOINTS) / len(WAYPOINTS),
+                zoom=13,
+            )
 
-    es_registros = st.session_state.view == "Registros del dia"
-    col_map, col_panel = st.columns([3, 1])
+        es_registros = st.session_state.view == "Registros del dia"
+        col_map, col_panel = st.columns([3, 1])
 
-    with col_map:
-        layers = _daily_records_layers() if es_registros else _live_layers()
+        with col_map:
+            layers = _daily_records_layers(session) if es_registros else _live_layers(session)
 
-        if not layers:
-            st.warning("No data available."); return
-        
-        deck = pdk.Deck(
-            map_style="dark",
-            layers=layers,
-            tooltip={"text":"{info}"},
-            initial_view_state=st.session_state.view_state
-        )
+            if not layers:
+                st.warning("No data available."); return
+            
+            deck = pdk.Deck(
+                map_style="dark",
+                layers=layers,
+                tooltip={"text":"{info}"},
+                initial_view_state=st.session_state.view_state
+            )
 
-        if es_registros:
-            st.pydeck_chart(deck)
-        
-        else:
-            event = st.pydeck_chart(deck, on_select="rerun",
-                                    selection_mode="single-object", key="live_map")
-            capture_selection(event)
+            if es_registros:
+                st.pydeck_chart(deck)
+            
+            else:
+                event = st.pydeck_chart(deck, on_select="rerun",
+                                        selection_mode="single-object", key="live_map")
+                capture_selection(event)
 
-    with col_panel:
-        if es_registros:
-            st.subheader("Registros del dia")
-        elif st.session_state.selected is None:
-            render_kpis_body()
-        else:
-            render_details_body(st.session_state.selected)
+        with col_panel:
+            if es_registros:
+                st.subheader("Registros del dia")
+            elif st.session_state.selected is None:
+                render_kpis_body(session)
+            else:
+                render_details_body(session, st.session_state.selected)
 
 
 def main():
