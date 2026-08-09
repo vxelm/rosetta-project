@@ -10,4 +10,5 @@ docs/.docs
 CLAUDE.md
 MEMORY.md
 
-*/__pycache__/
+__pycache__/
+*.pyc
