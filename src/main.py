@@ -3,7 +3,7 @@ import random
 from datetime import datetime, timezone
 import numpy as np
 
-from sqlmodel import select, text
+from sqlmodel import select, text, Session
 from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
@@ -17,11 +17,10 @@ from src.passenger import Passenger
 
 from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS
 
-def select_combis() -> list[tuple[CombiModel, int]]:
+def select_combis(session: Session) -> list[tuple[CombiModel, int]]:
     utc_today = datetime.now(timezone.utc).date()
-    with get_session() as session:
-        statement = select(CombiModel, WorkDay.id_route).join(WorkDay).where(WorkDay.fecha == utc_today)
-        return list(session.exec(statement).all())
+    statement = select(CombiModel, WorkDay.id_route).join(WorkDay).where(WorkDay.fecha == utc_today)
+    return list(session.exec(statement).all())
 
 def spawn_combis(combis_db: list[tuple[CombiModel, int]]) -> list[Combi]:
     combis = []
@@ -36,36 +35,32 @@ def spawn_combis(combis_db: list[tuple[CombiModel, int]]) -> list[Combi]:
         combis.append(combi)
     return combis
 
-def persist(snapshots: list[dict]) -> None:
-    with get_session() as session:
-        for s in snapshots:
-            telemetry = Telemetry(
-                id_combi=s["id_combi"],
-                location=to_wkt(Point(s["lng"], s["lat"])),
-                passengers=s["passengers"],
-                heading=s["heading"]
-            )
-            session.add(telemetry)
-        session.commit()
+def persist_telemetry(session: Session, snapshots: list[dict]) -> None:
+    for s in snapshots:
+        telemetry = Telemetry(
+            id_combi=s["id_combi"],
+            location=to_wkt(Point(s["lng"], s["lat"])),
+            passengers=s["passengers"],
+            heading=s["heading"]
+        )
+        session.add(telemetry)
 
-def orchestrador(combi_list: list[Combi]) -> None:
+def orchestrador(session: Session, combi_list: list[Combi]) -> None:
     snapshots = []
     for combi in combi_list:
         combi.advance()
         combi.inject_chaos()
         snapshots.append(combi.snapshot())
-    persist(snapshots)
+    persist_telemetry(session, snapshots)
 
-def insert_workday_log() -> None:
+def insert_workday_log(session: Session) -> None:
     utc_today = datetime.now(timezone.utc).date()
-    with get_session() as session:
-        insert_stmt = """
-            INSERT INTO workday (id_combi, id_route, fecha)
-            SELECT id, 0, :today FROM combi
-            ON CONFLICT DO NOTHING;
-        """
-        session.execute(text(insert_stmt), {"today":utc_today})
-        session.commit()
+    insert_stmt = """
+        INSERT INTO workday (id_combi, id_route, fecha)
+        SELECT id, 0, :today FROM combi
+        ON CONFLICT DO NOTHING;
+    """
+    session.execute(text(insert_stmt), {"today":utc_today})
 
 def spawn_passengers(demand_params: dict,
                      waypoints: list[tuple[float, float]],
@@ -83,31 +78,27 @@ def spawn_passengers(demand_params: dict,
         passenger_list.append(passenger)
     return passenger_list
 
-def persist_passengers(passengers: list[Passenger]) -> None:
-    with get_session() as session:
-        for passenger in passengers:
-            p = Passengers(
-                id = passenger.id,
-                origin = to_wkt(Point(passenger.position[1], passenger.position[0])),
-                destination = to_wkt(Point(passenger.destination[1], passenger.destination[0])),
-                route_id = passenger.route_id,
-                direction=passenger.direction
-            )
-            session.add(p)
-        session.commit()
+def persist_passengers(session: Session, passengers: list[Passenger]) -> None:
+    for passenger in passengers:
+        p = Passengers(
+            id = passenger.id,
+            origin = to_wkt(Point(passenger.position[1], passenger.position[0])),
+            destination = to_wkt(Point(passenger.destination[1], passenger.destination[0])),
+            route_id = passenger.route_id,
+            direction=passenger.direction
+        )
+        session.add(p)
         
-def persist_passenger_events(events: list[dict]) -> None:
-    with get_session() as session:
-        for e in events:
-            event = PassengerEvent(
-                id_passenger = e['id_passenger'],
-                state = e['state'],
-                id_combi = e['id_combi']
-            )
-            session.add(event)
-        session.commit()
+def persist_passenger_events(session: Session, events: list[dict]) -> None:
+    for e in events:
+        event = PassengerEvent(
+            id_passenger = e['id_passenger'],
+            state = e['state'],
+            id_combi = e['id_combi']
+        )
+        session.add(event)
 
-def orchestrador_passengers(combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
+def orchestrador_passengers(session: Session, combis: list[Combi], passengers: list[Passenger]) -> list[Passenger]:
     events = []
     for combi in combis:
         for passenger in passengers:
@@ -128,7 +119,7 @@ def orchestrador_passengers(combis: list[Combi], passengers: list[Passenger]) ->
                         'id_combi': passenger.combi.id_combi
                     })
     
-    persist_passenger_events(events=events)
+    persist_passenger_events(session, events=events)
     return [passenger for passenger in passengers if passenger.state != PassengerState.ARRIVED]
 
 
@@ -144,9 +135,8 @@ LOAD_WAITING_STATEMENT = """
     )
 """
 
-def load_waiting_passengers() -> list[Passenger]:
-    with get_session() as session:
-        rows = session.execute(text(LOAD_WAITING_STATEMENT)).fetchall()
+def load_waiting_passengers(session: Session) -> list[Passenger]:
+    rows = session.execute(text(LOAD_WAITING_STATEMENT)).fetchall()
     passengers = []
     for r in rows:
         p = Passenger(
@@ -160,23 +150,27 @@ def load_waiting_passengers() -> list[Passenger]:
     return passengers
 
 def main() -> None:
-    insert_workday_log()
-    combis_db = select_combis()
-    combis = spawn_combis(combis_db)
-    get_location_outta_polygon()
+    with get_session() as session: 
+        insert_workday_log(session)
+        combis_db = select_combis(session)
+        combis = spawn_combis(combis_db)
 
-    passengers = load_waiting_passengers()
+        passengers = load_waiting_passengers(session)
+        session.commit()
 
     while True:
+        get_location_outta_polygon()
+        with get_session() as session:
+            nuevos_passengers = spawn_passengers(demand_params, waypoints=WAYPOINTS, route_id=combis[0].route_id)
+            persist_passengers(session, nuevos_passengers)
+            session.flush()
+            spawn_events = [{'id_passenger': p.id, 'state': p.state, 'id_combi': None} for p in nuevos_passengers]
+            persist_passenger_events(session, spawn_events)
+            passengers = passengers + nuevos_passengers
+            passengers = orchestrador_passengers(session, combis, passengers)
 
-        nuevos_passengers = spawn_passengers(demand_params, waypoints=WAYPOINTS, route_id=combis[0].route_id)
-        persist_passengers(nuevos_passengers)
-        spawn_events = [{'id_passenger': p.id, 'state': p.state, 'id_combi': None} for p in nuevos_passengers]
-        persist_passenger_events(spawn_events)
-        passengers = passengers + nuevos_passengers
-        passengers = orchestrador_passengers(combis, passengers)
-
-        orchestrador(combis)
+            orchestrador(session, combis)
+            session.commit()
         time.sleep(TICK_SECONDS)
 
 if __name__ == '__main__':
