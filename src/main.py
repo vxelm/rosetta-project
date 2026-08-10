@@ -3,7 +3,8 @@ import random
 from datetime import datetime, timezone
 import numpy as np
 
-from sqlmodel import select, text, Session
+from sqlmodel import select, text, Session, literal
+from sqlalchemy.dialects.postgresql import insert
 from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
@@ -14,8 +15,8 @@ from src.demand import demand_params, demand
 from scripts.seed_db import WAYPOINTS
 from src.combi import Combi
 from src.passenger import Passenger
+from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS, DEFAULT_ROUTE_ID
 
-from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS
 
 def select_combis(session: Session) -> list[tuple[CombiModel, int]]:
     utc_today = datetime.now(timezone.utc).date()
@@ -53,14 +54,19 @@ def orchestrador(session: Session, combi_list: list[Combi]) -> None:
         snapshots.append(combi.snapshot())
     persist_telemetry(session, snapshots)
 
+
 def insert_workday_log(session: Session) -> None:
     utc_today = datetime.now(timezone.utc).date()
-    insert_stmt = """
-        INSERT INTO workday (id_combi, id_route, fecha)
-        SELECT id, 0, :today FROM combi
-        ON CONFLICT DO NOTHING;
-    """
-    session.execute(text(insert_stmt), {"today":utc_today})
+
+    insert_stmt = (
+        insert(WorkDay).from_select(
+            ['id_combi','id_route','fecha'],
+            select(CombiModel.id, literal(DEFAULT_ROUTE_ID), literal(utc_today))
+        )
+        .on_conflict_do_nothing(index_elements=["id_combi", "fecha"])
+    )
+    
+    session.execute(insert_stmt)
 
 def spawn_passengers(demand_params: dict,
                      waypoints: list[tuple[float, float]],
