@@ -11,6 +11,7 @@ class RoutePath:
         distance = geodesic(a, b).meters
         return distance
 
+
     def accumulative_distances(self, waypoints: list[tuple[float, float]]) -> None:
         d = 0.0
         for i, w in enumerate(waypoints):
@@ -18,13 +19,29 @@ class RoutePath:
             if i < len(waypoints)-1:
                 d += self._distance_m(w, waypoints[i+1])
 
+
     def position_at(self, distance: float) -> tuple[float, float]:
-        for i, l in enumerate(self._accumulatives):
+        for i, length in enumerate(self._accumulatives):
             if len(self._accumulatives)-1 > i:
-                if distance >= l and distance <= self._accumulatives[i+1]:
+                if distance >= length and distance <= self._accumulatives[i+1]:
                     min_idx = i
                     max_idx = i+1
-                    return min_idx, max_idx
+                    min_distance = self._accumulatives[min_idx]
+                    max_distance = self._accumulatives[max_idx]
+                    min_waypoint = self._waypoints[min_idx]
+                    max_waypoint = self._waypoints[max_idx]
+
+                    distance_from_min_waypoint = distance - min_distance
+                    total_distance = max_distance - min_distance
+                    segment_percentage = (100 * distance_from_min_waypoint)/(total_distance)
+
+                    lat_grades_diff = max_waypoint[0] - min_waypoint[0]
+                    lon_grades_diff = max_waypoint[1] - min_waypoint[1]
+
+                    at_lat = ((segment_percentage*lat_grades_diff)/100) + self._waypoints[min_idx][0]
+                    at_lon = (segment_percentage*lon_grades_diff)/100 + self._waypoints[min_idx][1]
+
+                    return at_lat, at_lon
         raise RuntimeError(f"Distancia fuera de la polilinea de la ruta: {distance}")
 
 
