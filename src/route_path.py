@@ -1,3 +1,4 @@
+from shapely import intersects_xy, LineString
 from geopy.distance import geodesic
 from src.config import DEFAULT_SPEED_KM_PER_HOUR
 
@@ -45,3 +46,15 @@ class RoutePath:
         raise RuntimeError(f"Distancia fuera de la polilinea de la ruta: {distance}")
 
 
+    def distance_at(self, coordinates: tuple[float, float]) -> float:
+        for i, coord in enumerate(self._waypoints):
+            if len(self._waypoints)-1 > i:
+                lat_between = (coord[0] >= coordinates[0] or coordinates[0] <= self._waypoints[i+1][0])
+                lon_between = (coord[1] >= coordinates[1] or coordinates[1] <= self._waypoints[i+1][1])
+                if lat_between and lon_between:
+                    min_idx = i
+                    min_coords = self._waypoints[min_idx]
+                    distance_min_coords_to_coords = self._distance_m(min_coords, coordinates)
+                    distance = self._accumulatives[min_idx] + distance_min_coords_to_coords
+                    return distance
+        raise RuntimeError(f"Coordenadas fuera de la polilinea de la ruta: {coordinates}")
