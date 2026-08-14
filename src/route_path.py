@@ -1,11 +1,10 @@
-from shapely import intersects_xy, LineString
 from geopy.distance import geodesic
-from src.config import DEFAULT_SPEED_KM_PER_HOUR
+from math import atan2, degrees
 
 class RoutePath:
     def __init__(self, waypoints: list[tuple[float, float]]):
         self._waypoints = waypoints
-        self._accumulatives = []
+        self._accumulatives = self._build_cumulative()
 
     @staticmethod
     def _distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -13,48 +12,82 @@ class RoutePath:
         return distance
 
 
-    def accumulative_distances(self, waypoints: list[tuple[float, float]]) -> None:
+    def _build_cumulative(self) -> list[float]:
+        accumulatives = []
         d = 0.0
-        for i, w in enumerate(waypoints):
-            self._accumulatives.append(d)
-            if i < len(waypoints)-1:
-                d += self._distance_m(w, waypoints[i+1])
+        for idx, w in enumerate(self._waypoints):
+            accumulatives.append(d)
+            if idx < len(self._waypoints)-1:
+                d += self._distance_m(w, self._waypoints[idx+1])
+        return accumulatives
 
 
-    def position_at(self, distance: float) -> tuple[float, float]:
-        for i, length in enumerate(self._accumulatives):
-            if len(self._accumulatives)-1 > i:
-                if distance >= length and distance <= self._accumulatives[i+1]:
-                    min_idx = i
-                    max_idx = i+1
-                    min_distance = self._accumulatives[min_idx]
-                    max_distance = self._accumulatives[max_idx]
-                    min_waypoint = self._waypoints[min_idx]
-                    max_waypoint = self._waypoints[max_idx]
+    def _segment_at(self, distance: float) -> tuple[int, int]:
+        for idx, length in enumerate(self._accumulatives):
+            if idx < len(self._waypoints)-1:
+                min_length = length
+                max_length = self._accumulatives[idx+1]
 
-                    distance_from_min_waypoint = distance - min_distance
-                    total_distance = max_distance - min_distance
-                    segment_percentage = (100 * distance_from_min_waypoint)/(total_distance)
+                if distance >= min_length and distance <= max_length:
+                    min_idx = idx
+                    max_idx = idx + 1
 
-                    lat_grades_diff = max_waypoint[0] - min_waypoint[0]
-                    lon_grades_diff = max_waypoint[1] - min_waypoint[1]
-
-                    at_lat = ((segment_percentage*lat_grades_diff)/100) + self._waypoints[min_idx][0]
-                    at_lon = (segment_percentage*lon_grades_diff)/100 + self._waypoints[min_idx][1]
-
-                    return at_lat, at_lon
+                    return min_idx, max_idx
         raise RuntimeError(f"Distancia fuera de la polilinea de la ruta: {distance}")
 
 
-    def distance_at(self, coordinates: tuple[float, float]) -> float:
-        for i, coord in enumerate(self._waypoints):
-            if len(self._waypoints)-1 > i:
-                lat_between = (coord[0] >= coordinates[0] or coordinates[0] <= self._waypoints[i+1][0])
-                lon_between = (coord[1] >= coordinates[1] or coordinates[1] <= self._waypoints[i+1][1])
+    @property
+    def total_length_m(self) -> float:
+        return self._accumulatives[-1]
+
+
+    def position_at(self, distance: float) -> tuple[float, float]:
+        min_idx, max_idx = self._segment_at(distance)
+        min_distance = self._accumulatives[min_idx]
+        max_distance = self._accumulatives[max_idx]
+        min_waypoint = self._waypoints[min_idx]
+        max_waypoint = self._waypoints[max_idx]
+
+        distance_from_min_waypoint = distance - min_distance
+        total_distance = max_distance - min_distance
+        segment_percentage = (100 * distance_from_min_waypoint)/(total_distance)
+
+        lat_grades_diff = max_waypoint[0] - min_waypoint[0]
+        lon_grades_diff = max_waypoint[1] - min_waypoint[1]
+
+        at_lat = ((segment_percentage*lat_grades_diff)/100) + self._waypoints[min_idx][0]
+        at_lon = (segment_percentage*lon_grades_diff)/100 + self._waypoints[min_idx][1]
+
+        return at_lat, at_lon
+
+
+    def meters_at(self, coordinates: tuple[float, float]) -> float:
+        for idx, coord in enumerate(self._waypoints):
+            if len(self._waypoints)-1 > idx:
+                lat_between = (coord[0] >= coordinates[0] or coordinates[0] <= self._waypoints[idx+1][0])
+                lon_between = (coord[1] >= coordinates[1] or coordinates[1] <= self._waypoints[idx+1][1])
                 if lat_between and lon_between:
-                    min_idx = i
+                    min_idx = idx
                     min_coords = self._waypoints[min_idx]
                     distance_min_coords_to_coords = self._distance_m(min_coords, coordinates)
                     distance = self._accumulatives[min_idx] + distance_min_coords_to_coords
                     return distance
         raise RuntimeError(f"Coordenadas fuera de la polilinea de la ruta: {coordinates}")
+
+
+    def heading_at(self, distance: float, direction: int) -> float:
+        min_idx, max_idx = self._segment_at(distance)
+        a = self._waypoints[min_idx]
+        b = self._waypoints[max_idx]
+
+        if direction == 1:
+            dy = b[0] - a[0]
+            dx = b[1] - a[1]
+
+        else:
+            dy = a[0] - b[0]
+            dx = a[1] - b[1]
+
+        return degrees(atan2(dx, dy)) % 360
+
+        
