@@ -1,5 +1,8 @@
 from geopy.distance import geodesic
-from math import atan2, degrees
+from math import atan2, degrees, cos, radians
+
+LATITUD_M = 110700
+LONGITUDE_M = 111320 * cos(radians())
 
 class RoutePath:
     def __init__(self, waypoints: list[tuple[float, float]]):
