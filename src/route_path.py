@@ -2,11 +2,13 @@ from geopy.distance import geodesic
 from math import atan2, degrees, cos, radians
 
 LATITUD_M = 110700
-LONGITUDE_M = 111320 * cos(radians())
+LONGITUDE_M_ECUADOR = 111320
 
 class RoutePath:
     def __init__(self, waypoints: list[tuple[float, float]]):
         self._waypoints = waypoints
+        avg_lat = sum(w[0] for w in self._waypoints) / len(self._waypoints)
+        self._longitudd_m = LONGITUDE_M_ECUADOR * cos(radians(avg_lat))
         self._accumulatives = self._build_cumulative()
 
     @staticmethod
@@ -91,6 +93,6 @@ class RoutePath:
             dy = a[0] - b[0]
             dx = a[1] - b[1]
 
-        return degrees(atan2(dx, dy)) % 360
+        return degrees(atan2(dx, dy))
 
         
