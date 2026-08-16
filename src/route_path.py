@@ -8,7 +8,7 @@ class RoutePath:
     def __init__(self, waypoints: list[tuple[float, float]]):
         self._waypoints = waypoints
         avg_lat = sum(w[0] for w in self._waypoints) / len(self._waypoints)
-        self._longitudd_m = LONGITUDE_M_ECUADOR * cos(radians(avg_lat))
+        self._longitud_m = LONGITUDE_M_ECUADOR * cos(radians(avg_lat))
         self._accumulatives = self._build_cumulative()
 
     @staticmethod
@@ -85,14 +85,17 @@ class RoutePath:
         a = self._waypoints[min_idx]
         b = self._waypoints[max_idx]
 
+        a_point_meters = a[0] * LATITUD_M, a[1] * self._longitud_m
+        b_point_meters = b[0] * LATITUD_M, b[1] * self._longitud_m
+
         if direction == 1:
-            dy = b[0] - a[0]
-            dx = b[1] - a[1]
+            dy = b_point_meters[0] - a_point_meters[0]
+            dx = b_point_meters[1] - a_point_meters[1]
 
         else:
-            dy = a[0] - b[0]
-            dx = a[1] - b[1]
+            dy = a_point_meters[0] - b_point_meters[0]
+            dx = a_point_meters[1] - b_point_meters[1]
 
-        return degrees(atan2(dx, dy))
+        return degrees(atan2(dx, dy)) % 360
 
         
