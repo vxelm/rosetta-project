@@ -1,5 +1,6 @@
 from geopy.distance import geodesic
 from math import atan2, degrees, cos, radians
+from shapely.geometry import LineString, Point
 
 LATITUD_M = 110700
 LONGITUDE_M_ECUADOR = 111320
@@ -66,18 +67,39 @@ class RoutePath:
         return at_lat, at_lon
 
 
-    def meters_at(self, coordinates: tuple[float, float]) -> float:
-        for idx, coord in enumerate(self._waypoints):
-            if len(self._waypoints)-1 > idx:
-                lat_between = (coord[0] >= coordinates[0] or coordinates[0] <= self._waypoints[idx+1][0])
-                lon_between = (coord[1] >= coordinates[1] or coordinates[1] <= self._waypoints[idx+1][1])
-                if lat_between and lon_between:
-                    min_idx = idx
-                    min_coords = self._waypoints[min_idx]
-                    distance_min_coords_to_coords = self._distance_m(min_coords, coordinates)
-                    distance = self._accumulatives[min_idx] + distance_min_coords_to_coords
-                    return distance
-        raise RuntimeError(f"Coordenadas fuera de la polilinea de la ruta: {coordinates}")
+    def meters_at(self, coordinates: tuple[float, float], margin_m: float = 15.0) -> float:
+        point = Point(coordinates)
+        best_idx = None
+        best_perp_distance = None
+        margin_lat = margin_m / LATITUD_M
+        margin_lon = margin_m / self._longitud_m
+
+        for idx in range(len(self._waypoints) - 1):
+            a = self._waypoints[idx]
+            b = self._waypoints[idx+1]
+
+            lat = min(a[0], b[0]) - margin_lat <= coordinates[0] <= max(a[0], b[0]) + margin_lat
+            lon = min(a[1], b[1]) - margin_lon <= coordinates[1] <= max(a[1], b[1]) + margin_lon
+
+            if not (lat and lon):
+                continue
+
+            segment = LineString([a,b])
+            perp_distance = segment.distance(point)
+
+            if best_idx is None or perp_distance < best_perp_distance:
+                best_idx = idx
+                best_perp_distance = perp_distance
+
+        if best_idx is None:
+            raise RuntimeError(f"Coordenadas fuera de la polilinea de la ruta: {coordinates}")
+
+        a = self._waypoints[best_idx]
+        b = self._waypoints[best_idx + 1]
+
+        segment = LineString([a,b])
+        t = segment.project(point, normalized=True)
+        return self._accumulatives[best_idx] + t * (self._accumulatives[best_idx + 1] - self._accumulatives[best_idx])
 
 
     def heading_at(self, distance: float, direction: int) -> float:
