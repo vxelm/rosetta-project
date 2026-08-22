@@ -230,6 +230,7 @@ def build_combi_layer(locations: list) -> list[pdk.Layer]:
         return []
     
     df = pd.DataFrame(locations, columns=["id_combi", "lon", "lat", "heading", "passengers"])
+    df['deck_angle'] = -df['heading']
 
     df["icon_data"] = [
         {"url": ICON_URL, "width": 72, "height": 72, "anchorY": 36, "mask": False}
@@ -245,7 +246,7 @@ def build_combi_layer(locations: list) -> list[pdk.Layer]:
         data=df,
         id="combis",
         get_position=["lon", "lat"],
-        get_angle="heading",
+        get_angle="deck_angle",
         get_icon="icon_data",
         get_size=40,
         size_scale=1,
