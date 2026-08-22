@@ -7,8 +7,9 @@ from sqlmodel import Session
 from src.db import get_session
 from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
-from src.config import MAX_PASSENGER_CAPACITY
+from src.config import MAX_PASSENGER_CAPACITY, TICK_SECONDS
 
+TRANSITION_TIME = TICK_SECONDS * 0.75
 
 LATEST_LOCATION_STATEMENT = """
 SELECT id_combi, lon, lat, heading, passengers
@@ -251,6 +252,10 @@ def build_combi_layer(locations: list) -> list[pdk.Layer]:
         get_size=40,
         size_scale=1,
         pickable=True,
+        transitions={
+            "getPosition": TRANSITION_TIME,
+            "getAngle": TRANSITION_TIME,
+        }
     )]
 
 
@@ -305,7 +310,7 @@ def capture_selection(event) -> None:
         st.session_state.selected = None
 
 
-@st.fragment(run_every=5)
+@st.fragment(run_every=TICK_SECONDS)
 def render_view():
     with get_session() as session:
         if st.session_state.view_state is None:
