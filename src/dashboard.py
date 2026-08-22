@@ -268,13 +268,17 @@ def build_passengers_layer(passengers: list) -> list[pdk.Layer]:
         + " | Direccion: " + passengers_df["direction"].astype(str)
     )
 
+    DIRECTION_COLORS = {1: [67, 229, 116], -1: [255, 140, 0]}
+
+    passengers_df["color"] = passengers_df["direction"].map(DIRECTION_COLORS)
+
     return [pdk.Layer(
         "ScatterplotLayer",
         data=passengers_df,
         id="waiting",
         get_position=["lon", "lat"],
         get_radius=20,
-        get_fill_color=[67, 229, 116],
+        get_fill_color="color",
         pickable=True,
     )]
 
