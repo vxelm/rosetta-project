@@ -15,7 +15,8 @@ from src.demand import demand_params, demand
 from scripts.seed_db import WAYPOINTS
 from src.combi import Combi
 from src.passenger import Passenger
-from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS, DEFAULT_ROUTE_ID
+from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS, DEFAULT_ROUTE_ID, DEFAULT_SPEED_KM_PER_HOUR
+from src.route_path import RoutePath
 
 
 def select_combis(session: Session) -> list[tuple[CombiModel, int]]:
@@ -23,15 +24,16 @@ def select_combis(session: Session) -> list[tuple[CombiModel, int]]:
     statement = select(CombiModel, WorkDay.id_route).join(WorkDay).where(WorkDay.fecha == utc_today)
     return list(session.exec(statement).all())
 
-def spawn_combis(combis_db: list[tuple[CombiModel, int]]) -> list[Combi]:
+def spawn_combis(combis_db: list[tuple[CombiModel, int]], route_path: RoutePath) -> list[Combi]:
     combis = []
     for combi_db, route_id in combis_db:
-        spawn_idx = random.randint(0, len(WAYPOINTS) - 1)
+        spawn_meter = float(random.randint(0, round(route_path.total_length_m)))
+        spawn_position = route_path.position_at(spawn_meter)
         combi = Combi(
             id_combi=combi_db.id,
-            position=WAYPOINTS[spawn_idx],
-            route_linestring=WAYPOINTS,
-            route_id=route_id
+            position=spawn_position,
+            route_id=route_id,
+            route_path=route_path,
         )
         combis.append(combi)
     return combis
@@ -46,10 +48,10 @@ def persist_telemetry(session: Session, snapshots: list[dict]) -> None:
         )
         session.add(telemetry)
 
-def orchestrador(session: Session, combi_list: list[Combi]) -> None:
+def orchestrador(session: Session, combi_list: list[Combi], route_path: RoutePath) -> None:
     snapshots = []
     for combi in combi_list:
-        combi.advance()
+        combi.advance(speed=DEFAULT_SPEED_KM_PER_HOUR, route_path=route_path)
         combi.inject_chaos()
         snapshots.append(combi.snapshot())
     persist_telemetry(session, snapshots)
@@ -156,10 +158,12 @@ def load_waiting_passengers(session: Session) -> list[Passenger]:
     return passengers
 
 def main() -> None:
+    route_path = RoutePath(waypoints=WAYPOINTS)
+
     with get_session() as session: 
         insert_workday_log(session)
         combis_db = select_combis(session)
-        combis = spawn_combis(combis_db)
+        combis = spawn_combis(combis_db, route_path)
 
         passengers = load_waiting_passengers(session)
         session.commit()
@@ -175,7 +179,7 @@ def main() -> None:
             passengers = passengers + nuevos_passengers
             passengers = orchestrador_passengers(session, combis, passengers)
 
-            orchestrador(session, combis)
+            orchestrador(session, combis, route_path)
             session.commit()
         time.sleep(TICK_SECONDS)
 
