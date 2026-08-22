@@ -1,4 +1,3 @@
-import math
 import random
 
 from models.enums import CombiState
@@ -17,34 +16,14 @@ class Combi:
         self.route_id = route_id
         self.heading = 0
         self._direction = 1
-        #self._current_index = route_linestring.index(position)
         self._completed_rounds = 0
         self._state = CombiState.AT_BASE
         self.odometer = route_path.meters_at(position)
 
+
     @property
     def state(self) -> CombiState:
         return self._state
-
-
-    # def advance(self, speed: float) -> None:
-    #     """Returns the next position of the combi"""
-    #     at_end = (self._current_index == len(self.route_linestring) -1)
-    #     at_start = (self._current_index == 0)
-
-    #     if (at_end and self._direction == 1) or (at_start and self._direction == -1):
-    #         self._direction *= -1
-    #         next_index = self._current_index
-    #     else:
-    #         next_index = self._current_index + self._direction
-    #     n_position = self.route_linestring[next_index]
-    #     self.position = n_position
-    #     self._current_index = next_index
-
-    #     self._calculate_heading()
-
-    #     if self._current_index == self.BASE_WAYPOINT_INDEX and self._direction == -1:
-    #         self._completed_rounds += 1
 
 
     @staticmethod
@@ -73,18 +52,6 @@ class Combi:
         self.heading = route_path.heading_at(self.odometer, self._direction)
 
 
-
-    def _calculate_heading(self) -> None:
-        """Calculate heading in degrees (0-360) based on the current waypoint and the next one in the motion direction.
-         Don't recalculate in the endpoints of the route to avoid IndexError; the last valid heading is kept."""
-        at_extreme = self._current_index == 0 or self._current_index == len(self.route_linestring) - 1
-        if at_extreme:
-            return
-
-        dy = self.route_linestring[self._current_index][0] - self.route_linestring[self._current_index + self._direction][0]
-        dx = self.route_linestring[self._current_index][1] - self.route_linestring[self._current_index + self._direction][1]
-        self.heading = int(math.degrees(math.atan2(dy, dx)) % 360)
-        
 
     def inject_route_deviation(self) -> None:
         lat_offset = random.uniform(-0.004504, 0.004504)

@@ -9,7 +9,7 @@ from scripts.seed_db import WAYPOINTS
 from src.styles import apply_styles
 from src.config import MAX_PASSENGER_CAPACITY, TICK_SECONDS
 
-TRANSITION_TIME = TICK_SECONDS * 0.75
+TRANSITION_TIME = TICK_SECONDS * 1000 * 0.75
 
 LATEST_LOCATION_STATEMENT = """
 SELECT id_combi, lon, lat, heading, passengers
