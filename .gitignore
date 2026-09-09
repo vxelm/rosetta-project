@@ -13,3 +13,4 @@ MEMORY.md
 __pycache__/
 *.pyc
 docs/
+src/waypoints_routes.py
