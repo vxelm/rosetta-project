@@ -14,7 +14,7 @@ class Dispatcher:
         self.max_headway = max_headway
         self.load_factor = load_factor
 
-    def _current_headway(self, hour: int) -> float:
+    def current_headway(self, hour: int) -> float:
         ticks_per_hour = 3600 / TICK_SECONDS
         expected_passengers_per_hour = MAX_ARRIVAL_RATE * demand(hour) * ticks_per_hour
         departures_per_hour = expected_passengers_per_hour / (MAX_PASSENGER_CAPACITY * self.load_factor)
@@ -26,5 +26,14 @@ class Dispatcher:
         headway = max(self.min_headway, min(self.max_headway, headway_calculated))
         return headway
 
-    def try_dispatch(self, combi: Combi):   # stub — falta la lógica real, la vemos después
-        combi.dispatch()
+    def dispatch_combi(self) -> Combi | None:
+        if self.base:
+            combi = self.base.popleft()
+            combi.dispatch()
+            return combi
+
+    def return_to_base(self, combi: Combi) -> None:
+        if combi.just_returned:
+            combi.arrive_at_base()
+            combi.just_returned = False
+            self.base.append(combi)

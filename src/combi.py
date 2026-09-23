@@ -6,8 +6,6 @@ from src.route_path import RoutePath
 
 
 class Combi:
-    BASE_WAYPOINT_INDEX = 0
-
     def __init__(self, id_combi: int, position: tuple[float, float], route_id: int, route_path: RoutePath):
 
         self.id_combi = id_combi
@@ -19,7 +17,7 @@ class Combi:
         self._completed_rounds = 0
         self._state = CombiState.AT_BASE
         self.odometer = route_path.meters_at(position)
-
+        self.just_returned = False
 
     @property
     def state(self) -> CombiState:
@@ -31,7 +29,6 @@ class Combi:
         return (speed*1000)/(3600)
 
 
-
     def advance(self, speed: float, route_path: RoutePath):
         speed_m = self.get_speed_mts_p_sec(speed) * self._direction
         self.odometer += speed_m
@@ -40,9 +37,9 @@ class Combi:
         beyond_end = (self.odometer > route_path.total_length_m)
 
         if beyond_start:
-            self.odometer *= self._direction
+            self.just_returned = True
             self._completed_rounds += 1
-            self._direction *= -1
+            self.odometer = 0.0
 
         elif beyond_end:
             self.odometer = route_path.total_length_m - (self.odometer - route_path.total_length_m)
@@ -96,7 +93,7 @@ class Combi:
         if self._state is CombiState.AT_BASE:
             self._state = CombiState.IN_SERVICE
             self._direction = 1
-            self._current_index = self.BASE_WAYPOINT_INDEX
+            self.odometer = 0.0
         else:
             raise ValueError(f"No se puede despachar la combi {self.id_combi}: estado {self._state}")
 
@@ -106,12 +103,3 @@ class Combi:
             self._state = CombiState.AT_BASE
         else:
             raise ValueError(f"No puede entrar a la base la combi {self.id_combi}: estado {self._state}")
-
-
-    def has_returned_to_base(self) -> bool:
-        at_base = self._current_index == self.BASE_WAYPOINT_INDEX
-        going_back = self._direction == -1
-        in_service = self.state == CombiState.IN_SERVICE
-
-        return at_base and going_back and in_service
-
