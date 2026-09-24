@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 
 from sqlmodel import SQLModel, Field, Column, BigInteger
 from typing import Any, Optional
-from models.enums import PassengerState
+from models.enums import PassengerState, CombiState
 
 from geoalchemy2 import Geometry
 from uuid import UUID, uuid4
@@ -70,3 +70,14 @@ class PassengerEvent(SQLModel, table=True):
     state: PassengerState = Field(..., description="Estado resultante del evento: waiting/on_board/arrived")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     id_combi: int | None = Field(default=None, nullable=True, description="ID de la combi que lo recojio", foreign_key="combi.id")
+
+
+class CombiEvent(SQLModel, table=True):
+    __tablename__ = "combi_events"
+    id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True)
+    )
+    id_combi: int = Field(..., description="Id de la combi", foreign_key="combi.id")
+    status: CombiState = Field(..., description="Estado resultante de la combi: IN_SERVICE/AT_BASE")
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

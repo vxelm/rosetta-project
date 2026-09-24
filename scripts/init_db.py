@@ -1,7 +1,7 @@
 from sqlmodel import SQLModel
 
 # Importar modelos para registrarlos en SQLModel.metadata
-from models.schemas import Combi, WorkDay, Telemetry, Route, Deviations, Passengers, PassengerEvent
+from models.schemas import Combi, WorkDay, Telemetry, Route, Deviations, Passengers, PassengerEvent, CombiEvent
 
 from src.db import get_engine
 

@@ -1,9 +1,10 @@
-from sqlmodel import SQLModel
+from sqlmodel import Session
 
 from shapely import LineString
 
 from src.db import get_session
-from models.schemas import Combi, Route
+from models.schemas import Combi, Route, CombiEvent
+from models.enums import CombiState
 
 WAYPOINTS = [
     (19.443969, -99.268095),
@@ -101,24 +102,25 @@ def buffer_generator(waypoints: list[tuple[float, float]]) -> str:
     polygon = line.buffer(0.0001) # ~11 metros de margen
     return polygon.wkt
 
-def insert_route(wkt_polygon: str) -> None:
+def insert_route(wkt_polygon: str, session: Session) -> None:
     route = Route(id_route=0, polygon=wkt_polygon)
-    with get_session() as session:
-        session.add(route)
-        session.commit()
+    session.add(route)
 
 
-def insert_combi(num_combis: int) -> None:
-    with get_session() as session:
-        for id in range(num_combis):
-            combi = Combi(id=id)
-            session.add(combi)
-        session.commit()
+def insert_combi(num_combis: int, session: Session) -> None:
+    for id in range(num_combis):
+        combi = Combi(id=id)
+        session.add(combi)
+        combi_event = CombiEvent(id_combi=id, status=CombiState.AT_BASE)
+        session.add(combi_event)
+        
 
 def main() -> None:
     wkt_polygon = buffer_generator(WAYPOINTS)
-    insert_route(wkt_polygon)
-    insert_combi(NUM_COMBIS)
+    with get_session() as session:
+        insert_route(wkt_polygon, session)
+        insert_combi(NUM_COMBIS, session)
+        session.commit()
 
 if __name__ == '__main__':
     main()
