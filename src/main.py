@@ -71,7 +71,6 @@ def insert_workday_log(session: Session) -> None:
     session.execute(insert_stmt)
 
 def spawn_passengers(demand_params: dict,
-                     waypoints: list[tuple[float, float]],
                      route_id: int) -> list[Passenger]:
     now = datetime.now()
     hour = now.hour + now.minute / 60
@@ -171,7 +170,7 @@ def main() -> None:
     while True:
         get_location_outta_polygon()
         with get_session() as session:
-            new_passengers = spawn_passengers(demand_params, waypoints=WAYPOINTS, route_id=combis[0].route_id)
+            new_passengers = spawn_passengers(demand_params, route_id=combis[0].route_id)
             persist_passengers(session, new_passengers)
             session.flush()
             spawn_events = [{'id_passenger': p.id, 'state': p.state, 'id_combi': None} for p in new_passengers]
