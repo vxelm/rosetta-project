@@ -23,6 +23,14 @@ class Combi:
     def state(self) -> CombiState:
         return self._state
 
+    @classmethod
+    def from_snapshot(cls, id_combi: int, position: tuple[float, float], route_id: int,
+                    route_path: RoutePath, state: CombiState, direction: int = 1) -> "Combi":
+        combi = cls(id_combi=id_combi, position=position, route_id=route_id, route_path=route_path)
+        combi._state = state
+        combi._direction = direction
+        return combi
+
 
     @staticmethod
     def get_speed_mts_p_sec(speed: float) -> float:
