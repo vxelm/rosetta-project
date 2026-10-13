@@ -335,15 +335,26 @@ def render_view():
                 zoom=13,
             )
 
-        es_registros = st.session_state.view == "Registros del dia"
         col_map, col_panel = st.columns([3, 1])
+
+        with col_panel:
+            st.title("Rosetta Project")
+            st.pills(
+                "Vista",
+                ["En vivo", "Registros del dia"],
+                default="En vivo",
+                key="view",
+                label_visibility="collapsed",
+            )
+
+        es_registros = st.session_state.view == "Registros del dia"
 
         with col_map:
             layers = _daily_records_layers(session) if es_registros else _live_layers(session)
 
             if not layers:
                 st.warning("No data available."); return
-            
+
             deck = pdk.Deck(
                 map_style="dark",
                 layers=layers,
@@ -353,7 +364,7 @@ def render_view():
 
             if es_registros:
                 st.pydeck_chart(deck)
-            
+
             else:
                 event = st.pydeck_chart(deck, on_select="rerun",
                                         selection_mode="single-object", key="live_map")
@@ -371,20 +382,11 @@ def render_view():
 def main():
     st.set_page_config(layout="wide", page_title="Rosetta Dashboard")
     apply_styles()
-    st.title("Rosetta Project")
 
     if "view_state" not in st.session_state:
         st.session_state.view_state = None
     if "selected" not in st.session_state:
         st.session_state.selected = None
-
-    st.pills(
-        "Vista",
-        ["En vivo", "Registros del dia"],
-        default="En vivo",
-        key="view",
-        label_visibility="collapsed",
-    )
 
     render_view()
 
