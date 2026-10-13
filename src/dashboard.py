@@ -67,6 +67,10 @@ SELECT_ORIGIN_DESTINATION = """
 """
 
 TARIFA = 14  # tarifa fija por pasajero
+ROUTE_COLOR = [45, 212, 191, 190]   # --accent (teal) con transparencia — "en vivo"
+ORIGIN_COLOR = [95, 184, 143]       # jade apagado — origen / dirección +1
+DEST_COLOR = [196, 130, 90]         # terracota apagado — destino / dirección -1
+MARKER_OUTLINE = [10, 14, 22]       # --bg — contorno sutil para separar del mapa
 
 
 @st.cache_data
@@ -188,7 +192,9 @@ def _road_layer() -> pdk.Layer:
         data=road_df,
         get_path="road",
         get_width=3,
-        get_color=[255, 0, 0],
+        width_units="pixels",
+        width_min_pixels=2,
+        get_color=ROUTE_COLOR,
     )
 
 def build_daily_records_layer(locations: list) -> list[pdk.Layer]:
@@ -202,7 +208,10 @@ def build_daily_records_layer(locations: list) -> list[pdk.Layer]:
         data=logs_df,
         get_position=["origin_lon", "origin_lat"],
         get_radius=20,
-        get_fill_color=[67, 229, 116],
+        get_fill_color=ORIGIN_COLOR,
+        stroked=True,
+        get_line_color=MARKER_OUTLINE,
+        line_width_min_pixels=1,
         pickable=True,
     ))
     layers.append(pdk.Layer(
@@ -210,7 +219,10 @@ def build_daily_records_layer(locations: list) -> list[pdk.Layer]:
         data=logs_df,
         get_position=["dest_lon", "dest_lat"],
         get_radius=20,
-        get_fill_color=[255, 140, 0],
+        get_fill_color=DEST_COLOR,
+        stroked=True,
+        get_line_color=MARKER_OUTLINE,
+        line_width_min_pixels=1,
         pickable=True,
     ))
     return layers
@@ -273,7 +285,7 @@ def build_passengers_layer(passengers: list) -> list[pdk.Layer]:
         + " | Direccion: " + passengers_df["direction"].astype(str)
     )
 
-    DIRECTION_COLORS = {1: [67, 229, 116], -1: [255, 140, 0]}
+    DIRECTION_COLORS = {1: ORIGIN_COLOR, -1: DEST_COLOR}
 
     passengers_df["color"] = passengers_df["direction"].map(DIRECTION_COLORS)
 
@@ -284,6 +296,9 @@ def build_passengers_layer(passengers: list) -> list[pdk.Layer]:
         get_position=["lon", "lat"],
         get_radius=20,
         get_fill_color="color",
+        stroked=True,
+        get_line_color=MARKER_OUTLINE,
+        line_width_min_pixels=1,
         pickable=True,
     )]
 
