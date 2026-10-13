@@ -8,35 +8,17 @@ from sqlalchemy.dialects.postgresql import insert
 from shapely import Point, to_wkt
 from src.db import get_session
 from src.etl import get_location_outta_polygon
-from models.schemas import Combi as CombiModel, Telemetry, WorkDay, Passengers, PassengerEvent
-from models.enums import PassengerState
+from models.schemas import Combi as CombiModel, Telemetry, WorkDay, Passengers, PassengerEvent, CombiEvent
+from models.enums import PassengerState, CombiState
 from src.demand import demand_params, demand
-
+from src.dispatcher import Dispatcher
 from scripts.seed_db import WAYPOINTS
 from src.combi import Combi
 from src.passenger import Passenger
-from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS, DEFAULT_ROUTE_ID, DEFAULT_SPEED_KM_PER_HOUR
+from src.config import MAX_ARRIVAL_RATE, TICK_SECONDS, DEFAULT_ROUTE_ID, DEFAULT_SPEED_KM_PER_HOUR, MIN_HEADWAY, MAX_HEADWAY, LOAD_FACTOR
 from src.route_path import RoutePath
+from src.repository import LAST_COMBI_DATA
 
-
-def select_combis(session: Session) -> list[tuple[CombiModel, int]]:
-    utc_today = datetime.now(timezone.utc).date()
-    statement = select(CombiModel, WorkDay.id_route).join(WorkDay).where(WorkDay.fecha == utc_today)
-    return list(session.exec(statement).all())
-
-def spawn_combis(combis_db: list[tuple[CombiModel, int]], route_path: RoutePath) -> list[Combi]:
-    combis = []
-    for combi_db, route_id in combis_db:
-        spawn_meter = float(random.randint(0, round(route_path.total_length_m)))
-        spawn_position = route_path.position_at(spawn_meter)
-        combi = Combi(
-            id_combi=combi_db.id,
-            position=spawn_position,
-            route_id=route_id,
-            route_path=route_path,
-        )
-        combis.append(combi)
-    return combis
 
 def persist_telemetry(session: Session, snapshots: list[dict]) -> None:
     for s in snapshots:
@@ -156,13 +138,64 @@ def load_waiting_passengers(session: Session) -> list[Passenger]:
         passengers.append(p)
     return passengers
 
+def retrive_last_data(session: Session) -> list:
+    return session.execute(text(LAST_COMBI_DATA)).fetchall()
+
+def split_last_combi_data(rows: list) -> tuple[list, list]:
+    at_base_rows = [r for r in rows if r.status == CombiState.AT_BASE.name]
+    in_service_rows = [r for r in rows if r.status == CombiState.IN_SERVICE.name]    
+    return at_base_rows, in_service_rows
+
+def build_at_base(rows: list, route_path: RoutePath) -> list[Combi]:
+    combis = []
+    for r in rows:
+        combi = Combi(
+            id_combi=r.id_combi,
+            position=route_path.position_at(0.0),
+            route_id=r.id_route,
+            route_path=route_path,
+        )
+        combis.append(combi)
+
+    return combis
+
+
+def build_in_service_combis(rows: list, route_path: RoutePath) -> list[Combi]:
+    combis = []
+    for r in rows:
+        position = (r.lat, r.lng) if r.lat is not None else route_path.position_at(0.0)
+        combi = Combi.from_snapshot(
+            id_combi=r.id_combi,
+            position=position,
+            route_id=r.id_route,
+            route_path=route_path,
+            state=CombiState.IN_SERVICE
+        )
+        combis.append(combi)
+    return combis
+
+
 def main() -> None:
     route_path = RoutePath(waypoints=WAYPOINTS)
 
     with get_session() as session: 
         insert_workday_log(session)
-        combis_db = select_combis(session)
-        combis = spawn_combis(combis_db, route_path)
+       
+        rows = retrive_last_data(session)
+        at_base_rows, in_service_rows = split_last_combi_data(rows)
+        combis_at_base = build_at_base(at_base_rows, route_path)
+        persist_telemetry(session, [c.snapshot() for c in combis_at_base])
+        combis_in_service = build_in_service_combis(in_service_rows, route_path)
+
+
+        dispatcher = Dispatcher(
+            id=DEFAULT_ROUTE_ID,
+            route_id=DEFAULT_ROUTE_ID,
+            combis=combis_at_base,
+            min_headway=MIN_HEADWAY,
+            max_headway=MAX_HEADWAY,
+            load_factor=LOAD_FACTOR
+        )
 
         passengers = load_waiting_passengers(session)
         session.commit()
@@ -170,15 +203,34 @@ def main() -> None:
     while True:
         get_location_outta_polygon()
         with get_session() as session:
-            new_passengers = spawn_passengers(demand_params, route_id=combis[0].route_id)
+            nueva = dispatcher.maybe_dispatch(datetime.now())
+            if nueva is not None:
+                combis_in_service.append(nueva)
+                session.add(CombiEvent(
+                                        id_combi=nueva.id_combi, 
+                                        status=CombiState.IN_SERVICE))
+
+            
+            new_passengers = spawn_passengers(demand_params, route_id=DEFAULT_ROUTE_ID)
             persist_passengers(session, new_passengers)
             session.flush()
             spawn_events = [{'id_passenger': p.id, 'state': p.state, 'id_combi': None} for p in new_passengers]
             persist_passenger_events(session, spawn_events)
             passengers = passengers + new_passengers
-            passengers = orchestrador_passengers(session, combis, passengers)
+            passengers = orchestrador_passengers(session, combis_in_service, passengers)
 
-            orchestrador(session, combis, route_path)
+            orchestrador(session, combis_in_service, route_path)
+
+            still_in_service = []
+            for combi in combis_in_service:
+                if combi.just_returned:
+                    dispatcher.return_to_base(combi)
+                    session.add(CombiEvent(
+                        id_combi=combi.id_combi, 
+                        status=CombiState.AT_BASE))
+                else:
+                    still_in_service.append(combi)    
+            combis_in_service = still_in_service
             session.commit()
         time.sleep(TICK_SECONDS)
 
