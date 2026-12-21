@@ -6,7 +6,7 @@ A data pipeline that turns GPS and passenger telemetry from an informal transit 
 
 Collective transit ("combis" in metropolitan Mexico City) operates with no telemetry. Operators don't know where their units are in real time, how many passengers each one carries, or how much revenue a shift actually produces — fares are cash, and the only report is the driver's word. ROSETTA models that fleet and builds the missing layer: position tracking, route compliance, and an auditable passenger event log.
 
-![Dashboard](docs/assets/dashboard.gif)
+![Dashboard](assets/dashboard.gif)
 
 ## What it does
 
@@ -80,6 +80,8 @@ Create a `.env` file at the project root:
 POSTGRES_USER=rosetta
 POSTGRES_PASSWORD=your_password
 POSTGRES_DB=rosetta_db
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
 ```
 
 Then, in order (the fleet catalog must exist before the simulator logs its workday):
