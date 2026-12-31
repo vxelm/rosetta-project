@@ -1,5 +1,7 @@
 # Project ROSETTA
 
+[![Tests](https://github.com/vxelm/rosetta-project/actions/workflows/tests.yml/badge.svg)](https://github.com/vxelm/rosetta-project/actions/workflows/tests.yml)
+
 A data pipeline that turns GPS and passenger telemetry from an informal transit fleet into operational and financial visibility — simulated end-to-end: Python event simulator → PostgreSQL/PostGIS → live Streamlit dashboard.
 
 ## The problem
