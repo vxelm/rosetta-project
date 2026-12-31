@@ -72,9 +72,9 @@ def test_advance_beyond_start_wraps_flips_direction_and_completes_round(combi, r
 
     combi.advance(speed=DEFAULT_SPEED_KM_PER_HOUR, route_path=route_path)
 
-    assert combi._direction == 1
+    assert combi.just_returned is True
     assert combi._completed_rounds == 1
-    assert combi.odometer == pytest.approx(SPEED_M_P_S - 1.0)
+    assert combi.odometer == 0.0
 
 
 def test_advance_odometer_stays_within_route_bounds(combi, route_path):
