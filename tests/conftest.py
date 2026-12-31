@@ -2,6 +2,8 @@ import pytest
 from sqlmodel import create_engine, text
 from models.schemas import Combi, WorkDay, Telemetry, Route, Deviations, Passengers, PassengerEvent, CombiEvent
 from src.db import build_url_engine
+from src.route_path import RoutePath
+from scripts.seed_db import WAYPOINTS
 from sqlmodel import Session, SQLModel
 
 @pytest.fixture
@@ -19,3 +21,7 @@ def db_session():
 
     SQLModel.metadata.drop_all(engine)
     engine.dispose()
+
+@pytest.fixture
+def route_path() -> RoutePath:
+    return RoutePath(waypoints=WAYPOINTS)
