@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 
 from contextlib import contextmanager
+from typing import Any
 from sqlmodel import create_engine, Session
 from typing import Generator
 from sqlalchemy import Engine
@@ -17,11 +18,8 @@ def credentials_validation() -> None:
 
 
 engine = None
-def get_engine() -> Engine:
-    global engine
-    if engine is not None:
-        return engine
-    
+
+def build_url_engine() -> Any:
     credentials_validation()
     user = os.environ["POSTGRES_USER"]
     passwd = os.environ["POSTGRES_PASSWORD"]
@@ -29,7 +27,7 @@ def get_engine() -> Engine:
     host = os.environ["POSTGRES_HOST"]
     port = os.environ["POSTGRES_PORT"]
 
-    url_db = URL.create(
+    return URL.create(
         drivername="postgresql+psycopg2",
         username=user,
         password=passwd,
@@ -38,7 +36,12 @@ def get_engine() -> Engine:
         database=db
     )
 
-    engine = create_engine(url=url_db)
+def get_engine() -> Engine:
+    global engine
+    if engine is not None:
+        return engine
+
+    engine = create_engine(build_url_engine())
     return engine
 
     
